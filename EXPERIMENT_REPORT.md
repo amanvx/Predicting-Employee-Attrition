@@ -1,0 +1,116 @@
+# Experiment & Research Log — Kaggle Playground Series S6E12 (Predicting Employee Attrition)
+
+**Goal:** Top 6 / Top 10 on Leaderboard (Target ROC AUC: `0.83907+`)  
+**Evaluation Metric:** ROC AUC  
+**Dataset:** `train.csv` (699,689 rows, 29 cols), `test.csv` (299,867 rows, 28 cols), 0 missing values, 17.79% positive rate (`attrition == "Yes"`).
+
+---
+
+## 1. Data Audit & Validation Design
+- **Adversarial Validation (`src/eda_deep.py`):** 3-fold XGBoost classifying `train` vs `test` achieved **0.49718 AUC** — confirming `train` and `test` are IID from the exact same distribution with zero covariate shift.
+- **ID Leakage Check:** `id` univariate ROC AUC = **0.49942** (purely sequential row index; excluded from features).
+- **CV Scheme (`src/utils.py`):** Locked 5-fold `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` saved in `oof/folds_5skf.npy` so every model and ablation is compared apples-to-apples without leakage.
+
+---
+
+## 2. Methodology & Model Architectures Used
+To maximize genuine model diversity and capture both smooth additive trends and low-order non-linear interactions, we evaluate five distinct model families on the identical 5-fold CV split:
+1. **LightGBM (`LGBMClassifier`, leaf-wise GBDT):**
+   - Grows trees leaf-wise (`num_leaves`) with Fisher exact optimal categorical partitioning (`cat_smooth`, `min_data_per_group`).
+   - Tested at `num_leaves=63` (baseline), `num_leaves=3` (2-way interactions), and `num_leaves=4` (regularized 3-way interactions).
+2. **XGBoost (`XGBClassifier`, depth-wise histogram GBDT):**
+   - Uses `tree_method="hist"` with native `enable_categorical=True` (`feature_types`) and L1/L2 leaf regularization (`reg_alpha`, `reg_lambda`, `min_child_weight`).
+   - Tested at `max_depth=6` (baseline), `max_depth=2` (`xgb_d2`), and `max_depth=3` (`xgb_d3`).
+3. **CatBoost (`CatBoostClassifier`, symmetric/oblivious GBDT):**
+   - Builds symmetric oblivious trees where all nodes at a given depth share the same split condition, combined with online ordered target statistics (`max_ctr_complexity=2`) for categorical combinations.
+   - Tested at `depth=3` (`cat_d3`).
+4. **Spline + One-Hot Logistic Regression (`SplineTransformer` + `LogisticRegression`):**
+   - Pure smooth additive baseline (cubic B-splines on standardized continuous features + one-hot categoricals) to measure how much signal is purely 1D additive (`0.832208` AUC).
+5. **Logit-Space Meta-Ensembling (`src/ensemble.py`):**
+   - Transforms each model's OOF and test probabilities to log-odds (`logit(p) = log(p / (1 - p))`) and fits a nested-CV `LogisticRegression` meta-learner (and compares against non-negative Powell AUC optimization). Blending in logit space avoids probability compression near 0 and 1.
+
+---
+
+## 3. Key Hypotheses & Ablation Findings
+
+### Hypothesis A: Domain Feature Engineering & High-Cardinality Interactions (`fe_lgb_v1`)
+- **What we tried:** Created 88 engineered features (psychological composites, compensation z-scores, tenure ratios, interaction categoricals like `role_level` with 125 categories and `wm_role` with 75 categories, plus OOF target encoding).
+- **Result:** 5-fold OOF AUC **dropped** from `0.835202` (`baseline_lgb`) to **`0.833352`** (`-0.001850`).
+- **Why it failed:** LightGBM's `num_leaves=63` heavily split on `role_level` (6,150 splits) and `wm_role` (4,231 splits), memorizing noise in 125-way categorical partitions.
+
+### Hypothesis B: Smooth Additive vs. Shallow Interaction Structure (`ablate_fe.py`, `test_stumps.py`, `ablate_top10.py`)
+- **Observation:** A pure 1D Spline + OHE Logistic Regression (`baseline_spline_lr`) achieved **0.832208** OOF AUC, and `burnout_score - engagement_score` alone achieved **0.81260** univariate AUC.
+- **Fold-0 Depth Ablation (LightGBM):**
+  - `num_leaves=63, mcs=50`: `0.835128`
+  - `num_leaves=31, mcs=100`: `0.835429`
+  - `num_leaves=15, mcs=200`: `0.835698`
+  - `num_leaves=10, mcs=300`: `0.835991`
+  - `num_leaves=7, mcs=400`: `0.836038`
+  - `num_leaves=5, mcs=500`: `0.836178`
+  - `num_leaves=2, mcs=500` (stumps): `0.835561`
+  - **`num_leaves=3, mcs=500, cat_smooth=50`: `0.836400`** (`+0.001272` over `num_leaves=63`!)
+- **Fold-0 Feature Ablation at `num_leaves=3` (`ablate_top10.py`):**
+  - `raw (leaves=3)`: **`0.836430`**
+  - `raw + OOF_TE + top_z`: `0.836371`
+  - `raw + count_enc`: `0.836342`
+  - `raw + OOF_TE`: `0.836310`
+  - `raw (leaves=3, extra_trees=True)`: `0.835385`
+- **Conclusion:** On this synthetic dataset, the true signal is dominated by smooth 1-way, 2-way, and 3-way effects with synthetic label noise. Deep trees overfit label noise, and extra correlated engineered features dilute `colsample_bytree` without adding information beyond what shallow trees already extract from raw features.
+
+---
+
+## 3. Model Progression Ledger (5-Fold Stratified CV)
+
+| Model | Script | Key Config | 5-Fold OOF ROC AUC | Status |
+| --- | --- | --- | :---: | --- |
+| `baseline_spline_lr` | `src/test_linear.py` | Spline + OHE LogisticRegression | `0.832208` | Done |
+| `fe_lgb_v1` | `src/train_lgb_fe.py` | `leaves=63` + high-card interaction cats | `0.833352` | Done (Overfit) |
+| `baseline_lgb` | `src/baseline_lgb.py` | Raw features, `num_leaves=63` | `0.835202` | Done |
+| `baseline_xgb` | `src/baseline_xgb.py` | Raw features, `max_depth=6` | `0.835494` | Done |
+| `xgb_d2` | `src/train_xgb_d2.py` | Raw features, `max_depth=2, mcw=200` | `0.836264` | Done |
+| `lgb_l3` | `src/train_lgb_l3.py` | Raw features, `num_leaves=3, mcs=500` | `0.836292` | Done |
+| `lgb_l3_v2` | `src/train_lgb_l3_v2.py` | `num_leaves=3, lr=0.03, cat_smooth=50` | `0.836325` | Done |
+| **`xgb_d3`** | `src/train_xgb_d3.py` | `max_depth=3, mcw=500, l2=50, col=0.4` | **`0.836332`** | Done |
+| `cat_d3` | `src/train_cat_d3.py` | CatBoost `depth=3, l2=20, ctr=2` | `0.835987` | Done |
+| `lgb_l4` | `src/train_lgb_l4.py` | LightGBM `num_leaves=4, mcs=800, l2=50` | `0.836282` | Done |
+| `hgb_l5` | `src/train_hgb.py` | Sklearn `HistGradientBoostingClassifier` | `0.835607` | Done |
+| `xgb_d4` | `src/train_xgb_d4.py` | XGBoost `max_depth=4, mcw=1000, l2=80` | `0.836104` | Done |
+| `cat_d2` | `src/train_cat_d2.py` | CatBoost `depth=2, l2=15, ctr=2` | `0.836112` | Done |
+| `xgb_d3_v2` | `src/train_xgb_d3_v2.py` | XGBoost `max_depth=3, lr=0.03, mcw=700` | `0.836308` | Done |
+| `lgb_l3_v3` | `src/train_lgb_l3_v3.py` | LightGBM `leaves=3, max_bin=511, cat_smooth=80` | `0.836357` | Done |
+| `lgb_linear_l4` | `src/train_lgb_linear.py` | LightGBM `linear_tree=True, leaves=4, l_lam=25` | `0.836394` | Done |
+| `lgb_linear_l4_v2` | `src/train_lgb_linear_v2.py` | LightGBM `linear_tree=True, max_bin=511, lr=0.025` | `0.836403` | Done |
+| **`xgb_optuna_gpu`** | `src/train_xgb_optuna.py` | Optuna-tuned XGBoost CUDA (`depth=3, reg_alpha=29.15, max_bin=512`) | **`0.836419`** | **Best Single Model (2m53s on RTX 3050)** |
+| `lgb_linear_l5` | `src/train_lgb_linear_l5.py` | LightGBM `linear_tree=True, leaves=5, l_lam=30` | `0.836370` | Done |
+| `cat_gpu_d3` | `src/train_cat_gpu.py` | CatBoost GPU (`depth=3, l2=82.5, rs=2.91, bt=1.20, bc=128`) | `0.836164` | Done |
+| `xgb_optuna_orig` | `src/train_xgb_optuna_orig.py` | Optuna XGBoost CUDA + 1x original HR dataset | `0.836383` | Done |
+| `cat_gpu_d2` | `src/train_cat_gpu_d2.py` | CatBoost GPU (`depth=2, l2=82.5, rs=2.91, bt=1.20, bc=128`) | `0.836166` | Best CatBoost Model |
+| `realmlp_kaggle` | `kaggle_gpu_realmlp_tabm.ipynb` | Kaggle T4x2 `RealMLP_TD_Classifier` | `0.833097` | Done |
+| `tabm_kaggle` | `kaggle_gpu_realmlp_tabm.ipynb` | Kaggle T4x2 `TabM_D_Classifier` | `0.833230` | Done (`+0.1451` meta weight!) |
+| **`staircase_lr`** | `src/train_stair_lr.py` | Staircase `OHE(floor(x))` + LogisticRegression | **`0.835317`** | **47s! #1 meta weight (`+0.1773`)!** |
+
+---
+
+## 5. Ensemble & Leaderboard Tracking
+
+| Ensemble / Submission | Models Included | 5-Fold OOF AUC | Public LB | Notes |
+| --- | --- | :---: | :---: | --- |
+| `ensemble_meta_logit` (v1) | 6 models (`lgb_l3`, `xgb_d2`, baselines) | `0.836377` | `0.83762` | Rank #779 |
+| `ensemble_meta_logit` (v2) | + `lgb_l3_v2` (7 models) | `0.836398` | *Not submitted* | Local CV `+0.000021` |
+| `ensemble_meta_logit` (v3) | + `cat_d3`, `xgb_d3`, `lgb_l4` (10 models) | `0.836497` | *Not submitted* | `+0.000120` over v1 |
+| `ensemble_meta_logit` (v4) | + `xgb_d4`, `hgb_l5` (12 models) | `0.836522` | *Not submitted* | `+0.000145` over v1 |
+| `ensemble_meta_logit` (v5) | + `cat_d2`, `xgb_d3_v2`, `lgb_l3_v3` (15 models) | `0.836544` | `0.83771` | Rank #783 (`+0.00009` LB) |
+| `ensemble_meta_logit` (v6) | + `lgb_linear_l4` (16 models) | `0.836560` | *Not submitted* | Piecewise-linear trees added `+0.000016` |
+| `ensemble_meta_logit` (v7) | + `lgb_linear_l4_v2`, `xgb_optuna_gpu` (18 models) | `0.836590` | *Not submitted* | `+0.000213` over v1 |
+| `ensemble_meta_logit` (v8) | + `lgb_linear_l5`, `cat_gpu_d3` (20 models) | `0.836601` | `0.83780` | `+0.00009` LB over v5 |
+| `ensemble_meta_logit` (v9) | + `xgb_optuna_orig`, `cat_gpu_d2` (22 models) | `0.836611` | *Not submitted* | `+0.000234` over v1 |
+| `ensemble_meta_logit` (v10) | + `realmlp_kaggle`, `tabm_kaggle` (24 models) | `0.836620` | `0.83781` | Rank #765 |
+| **`ensemble_meta_logit` (v11)** | + `staircase_lr` (25 models) | **`0.836645`** | *Ready* | **`+0.000025` jump from 47s staircase LR!** |
+
+---
+
+## 5. Next Planned Experiments
+1. Complete `cat_d3` (symmetric oblivious trees) and `lgb_l4` (regularized 4-leaf LightGBM), then re-run `src/ensemble.py`.
+2. Train `hgb_l5` (`HistGradientBoostingClassifier`) for an independent binning/splitting family.
+3. Test **Original Dataset Augmentation** (`uditjain13/employee-attrition-and-hr-analytics-2026`) if provided.
+4. Test **CatBoost `depth=4`** and **Multi-Seed Bagging + Rank/Logit Meta-Ensembling**.
