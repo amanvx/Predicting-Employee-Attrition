@@ -1,0 +1,12 @@
+# Large competition data & generated predictions
+data/
+oof/
+submissions/
+
+# Training logs & caches
+catboost_info/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
