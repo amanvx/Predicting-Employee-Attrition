@@ -108,7 +108,9 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | **`cat_f3_gpu`** | `src/train_cat_f3_gpu.py` | CatBoost GPU (`depth=3`) + **F3** features | **`0.836521`** | **Best CatBoost (`+0.000295`!)** |
 | **`lgb_linear_f3_pl`** | `src/train_lgb_linear_f3_pl.py` | LightGBM `linear_tree=True` + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.836896`** | **#1 ensemble weight (`+0.3769`)** |
 | **`lgb_f3_l4_pl`** | `src/train_lgb_f3_l4_pl.py` | Standard LightGBM (`num_leaves=15`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | `0.836827` | **#3 ensemble weight (`+0.2895`)** |
-| **`xgb_f3_pl_gpu`** | `src/train_xgb_f3_pl_gpu.py` | XGBoost CUDA (`max_depth=3`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.837004`** | **#1 single model & #1 weight (`+0.4616`)** |
+| **`xgb_f3_pl_gpu`** | `src/train_xgb_f3_pl_gpu.py` | XGBoost CUDA (`max_depth=3`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.837004`** | **#1 single model & #1 weight (`+0.3259`)** |
+| **`xgb_f3_d4_pl_gpu`** | `src/train_xgb_f3_d4_pl_gpu.py` | XGBoost CUDA (`max_depth=4`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | `0.836984` | **#3 weight (`+0.2771`)** |
+| **`lgb_linear_f3_l8_pl`** | `src/train_lgb_linear_f3_l8_pl.py` | LightGBM `linear_tree=True` (`num_leaves=8`) + **F3** + Soft PL (`w=0.50`) | `0.836990` | **#2 weight (`+0.3214`)** |
 
 ---
 
@@ -137,7 +139,11 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `ensemble_meta_logit` (v19) | + `lgb_linear_f3_pl` (43 models) | `0.837147` | `0.83833` | **+0.00027 LB jump from Soft-PL + F3!** |
 | **`ensemble_meta_logit` (v20)** | + `lgb_f3_l4_pl` (44 models) | **`0.837210`** | **`0.83837`** | **New LB PB!** |
 | `ensemble_meta_logit` (v21) | + `cat_f3_gpu` (45 models) | `0.837201` | *Not submitted* | `cat_f3_gpu` `+0.1598` weight |
-| **`ensemble_meta_logit` (v22)** | + `xgb_f3_pl_gpu` (46 models) | **`0.837293`** | *Ready* | **+0.000092 OOF (`xgb_f3_pl_gpu` 0.837004)** |
+| **`ensemble_meta_logit` (v22)** | + `xgb_f3_pl_gpu` (46 models) | `0.837293` | **`0.83841`** | **New LB PB (`+0.00004` LB over v20)!** |
+| `ensemble_meta_logit` (v23) | + `xgb_f3_d4_pl_gpu` (47 models) | `0.837316` | *Not submitted* | `+0.000023` OOF |
+| **`ensemble_meta_logit` (v24)** | + `lgb_linear_f3_l8_pl` (48 models) | `0.837344` | **`0.83841`** | Tied LB PB (`0.83841`) |
+| **`ensemble_meta_logit` (v25)** | + `lgb_linear_f3_l5_pl` (49 models, `0.837092` best single!) | **`0.837383`** | `0.83839` | `+0.000039` OOF |
+| `v26_balanced` | Convex blend (45% clean + 25% XGB PL + 20% LGBM PL + 10% TabM) | `0.837185` | `0.83833` | Confirmed LogReg(C=0.01) beats manual convex |
 
 ---
 
