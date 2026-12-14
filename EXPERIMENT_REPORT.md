@@ -110,7 +110,8 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | **`lgb_f3_l4_pl`** | `src/train_lgb_f3_l4_pl.py` | Standard LightGBM (`num_leaves=15`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | `0.836827` | **#3 ensemble weight (`+0.2895`)** |
 | **`xgb_f3_pl_gpu`** | `src/train_xgb_f3_pl_gpu.py` | XGBoost CUDA (`max_depth=3`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.837004`** | **#1 single model & #1 weight (`+0.3259`)** |
 | **`xgb_f3_d4_pl_gpu`** | `src/train_xgb_f3_d4_pl_gpu.py` | XGBoost CUDA (`max_depth=4`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | `0.836984` | **#3 weight (`+0.2771`)** |
-| **`lgb_linear_f3_l8_pl`** | `src/train_lgb_linear_f3_l8_pl.py` | LightGBM `linear_tree=True` (`num_leaves=8`) + **F3** + Soft PL (`w=0.50`) | `0.836990` | **#2 weight (`+0.3214`)** |
+| **`lgb_linear_f3_l8_pl`** | `src/train_lgb_linear_f3_l8_pl.py` | LightGBM `linear_tree=True` (`num_leaves=8`) + **F3** + Soft PL (`w=0.50`) | `0.836990` | Done (`+0.1882` weight) |
+| **`lgb_linear_f3_l3_pl`** | `src/train_lgb_linear_f3_l3_pl.py` | LightGBM `linear_tree=True` (`num_leaves=3`) + **F3** + Soft PL (`w=0.50`) | `0.837029` | **#3 single model (`+0.2611` weight)** |
 
 ---
 
@@ -144,6 +145,7 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | **`ensemble_meta_logit` (v24)** | + `lgb_linear_f3_l8_pl` (48 models) | `0.837344` | **`0.83841`** | Tied LB PB (`0.83841`) |
 | **`ensemble_meta_logit` (v25)** | + `lgb_linear_f3_l5_pl` (49 models, `0.837092` best single!) | **`0.837383`** | `0.83839` | `+0.000039` OOF |
 | `v26_balanced` | Convex blend (45% clean + 25% XGB PL + 20% LGBM PL + 10% TabM) | `0.837185` | `0.83833` | Confirmed LogReg(C=0.01) beats manual convex |
+| **`ensemble_meta_logit` (v27)** | + `lgb_linear_f3_l3_pl` (50 models) | **`0.837404`** | *Ready* | **Broke `0.837400` OOF!** |
 
 ---
 
