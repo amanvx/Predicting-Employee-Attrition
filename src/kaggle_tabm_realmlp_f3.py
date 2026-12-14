@@ -1,6 +1,5 @@
 # ============================================================
-# Kaggle GPU T4 x2 Notebook: TabM + RealMLP with F3 Features
-# (Exact Int TE/Freq + 10 2-way Floor TEs + 4 3-way Floor TEs)
+# Kaggle GPU T4 x2 Notebook: Parallel TabM_F3 (GPU:0) + RealMLP_F3 (GPU:1)
 # ============================================================
 # Run in Kaggle Notebook with Accelerator = GPU T4 x2, Internet = ON
 # Cell 1: !pip install -q pytabkit
@@ -10,22 +9,23 @@ import time
 import warnings
 warnings.filterwarnings("ignore")
 
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 import torch
 from pathlib import Path
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import roc_auc_score
-from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from scipy.special import logit, expit
 from pytabkit import TabM_D_Classifier, RealMLP_TD_Classifier
 
 t_start = time.time()
-print("[STEP 1/4] Detecting data & GPUs...", flush=True)
+print("[STEP 1/3] Detecting data & GPUs...", flush=True)
 n_gpus = torch.cuda.device_count()
-print(f"[STEP 1/4] GPUs detected: {n_gpus} -> {[torch.cuda.get_device_name(i) for i in range(n_gpus)]}", flush=True)
+print(f"[STEP 1/3] GPUs detected: {n_gpus} -> {[torch.cuda.get_device_name(i) for i in range(n_gpus)]}", flush=True)
+gpu0 = "cuda:0"
+gpu1 = "cuda:1" if n_gpus > 1 else "cuda:0"
 
-# Auto-detect competition data path
 candidates = [
     Path("/kaggle/input/competitions/playground-series-s6e12"),
     Path("/kaggle/input/playground-series-s6e12"),
@@ -48,12 +48,10 @@ float_cols = [c for c in num_cols if train[c].dtype == float]
 X_base = train.drop(columns=["id", "attrition"]).copy()
 X_test_base = test.drop(columns=["id"]).copy()
 
-# Staircase floor features
 for c in float_cols:
     X_base[f"{c}_floor"] = np.floor(train[c].values).astype(int)
     X_test_base[f"{c}_floor"] = np.floor(test[c].values).astype(int)
 
-# Exact Integer Frequency Encoding (train + test)
 exact_int_cols = ["monthly_income", "commute_minutes", "age", "training_hours", "business_travel_days_per_year"]
 for c in exact_int_cols:
     vc = pd.concat([train[c], test[c]]).value_counts()
@@ -91,15 +89,14 @@ for c1, c2, c3 in triples_3way:
     k_te = (X_test_base[c1].astype(str) + "_" + X_test_base[c2].astype(str) + "_" + X_test_base[c3].astype(str)).values
     group_specs.append((f"te3_{c1}_{c2}_{c3}", k_tr, k_te, 30.0))
 
-# Convert categoricals to string for pytabkit
 all_cat_cols = cat_cols + [f"{c}_floor" for c in float_cols]
 for c in all_cat_cols:
     X_base[c] = X_base[c].astype(str)
     X_test_base[c] = X_test_base[c].astype(str)
 
-print(f"[STEP 1/4 DONE] Base shape={X_base.shape}, TE specs={len(group_specs)} ({time.time()-t_start:.1f}s)", flush=True)
-
-def build_fold_data(fold):
+# Precompute all 5 folds' leak-free F3 features once so both GPUs share cleanly
+fold_data = []
+for fold in range(5):
     tr_idx = folds != fold
     va_idx = folds == fold
     other_folds = [f for f in range(5) if f != fold]
@@ -126,62 +123,52 @@ def build_fold_data(fold):
         X_tr[col_name] = tr_te.astype(np.float32)
         X_va[col_name] = pd.Series(k_all[va_idx]).map(mp_full).fillna(gmean).values.astype(np.float32)
         X_te[col_name] = pd.Series(k_test).map(mp_full).fillna(gmean).values.astype(np.float32)
-    return X_tr, y_tr, X_va, y[va_idx], X_te, va_idx
+    fold_data.append((X_tr, y_tr, X_va, y[va_idx], X_te, va_idx))
 
-print("[STEP 2/4] Training 5-Fold TabM_D_Classifier (F3 features) on GPU:0...", flush=True)
-oof_tabm = np.zeros(len(train), dtype=np.float64)
-test_tabm = np.zeros(len(test), dtype=np.float64)
+print(f"[STEP 1/3 DONE] All 5 folds F3 features ready ({time.time()-t_start:.1f}s)", flush=True)
+print(f"[STEP 2/3] Training TabM_F3 ({gpu0}) & RealMLP_F3 ({gpu1}) in parallel...", flush=True)
 
-for fold in range(5):
-    ft = time.time()
-    X_tr, y_tr, X_va, y_va, X_te, va_idx = build_fold_data(fold)
-    model = TabM_D_Classifier(
-        device="cuda:0",
-        random_state=42 + fold,
-        n_epochs=25,
-        batch_size=2048,
-        patience=5,
-        verbosity=0,
-    )
-    model.fit(X_tr, y_tr, X_va, y_va, cat_col_names=all_cat_cols)
-    p_va = model.predict_proba(X_va)[:, 1]
-    oof_tabm[va_idx] = p_va
-    test_tabm += model.predict_proba(X_te)[:, 1] / 5.0
-    print(f"  -> [TabM_F3] Fold {fold+1}/5 DONE | AUC={roc_auc_score(y_va, p_va):.6f} | {time.time()-ft:.1f}s", flush=True)
+def run_tabm():
+    oof = np.zeros(len(train), dtype=np.float64)
+    tst = np.zeros(len(test), dtype=np.float64)
+    for fold, (X_tr, y_tr, X_va, y_va, X_te, va_idx) in enumerate(fold_data):
+        ft = time.time()
+        m = TabM_D_Classifier(device=gpu0, random_state=42 + fold, n_epochs=25, batch_size=2048, patience=5, verbosity=0)
+        m.fit(X_tr, y_tr, X_va, y_va, cat_col_names=all_cat_cols)
+        p_va = m.predict_proba(X_va)[:, 1]
+        oof[va_idx] = p_va
+        tst += m.predict_proba(X_te)[:, 1] / 5.0
+        print(f"  -> [TabM_F3 | {gpu0}] Fold {fold+1}/5 DONE | AUC={roc_auc_score(y_va, p_va):.6f} | {time.time()-ft:.1f}s", flush=True)
+    np.save("tabm_f3_oof.npy", oof)
+    np.save("tabm_f3_test.npy", tst)
+    print(f"[TabM_F3 DONE] 5-Fold OOF AUC={roc_auc_score(y, oof):.6f}", flush=True)
+    return oof, tst
 
-tabm_auc = roc_auc_score(y, oof_tabm)
-print(f"[STEP 2/4 DONE] TabM_F3 5-Fold OOF AUC={tabm_auc:.6f}", flush=True)
-np.save("tabm_f3_oof.npy", oof_tabm)
-np.save("tabm_f3_test.npy", test_tabm)
+def run_realmlp():
+    oof = np.zeros(len(train), dtype=np.float64)
+    tst = np.zeros(len(test), dtype=np.float64)
+    for fold, (X_tr, y_tr, X_va, y_va, X_te, va_idx) in enumerate(fold_data):
+        ft = time.time()
+        m = RealMLP_TD_Classifier(device=gpu1, random_state=142 + fold, n_epochs=25, batch_size=2048, verbosity=0)
+        m.fit(X_tr, y_tr, X_va, y_va, cat_col_names=all_cat_cols)
+        p_va = m.predict_proba(X_va)[:, 1]
+        oof[va_idx] = p_va
+        tst += m.predict_proba(X_te)[:, 1] / 5.0
+        print(f"  -> [RealMLP_F3 | {gpu1}] Fold {fold+1}/5 DONE | AUC={roc_auc_score(y_va, p_va):.6f} | {time.time()-ft:.1f}s", flush=True)
+    np.save("realmlp_f3_oof.npy", oof)
+    np.save("realmlp_f3_test.npy", tst)
+    print(f"[RealMLP_F3 DONE] 5-Fold OOF AUC={roc_auc_score(y, oof):.6f}", flush=True)
+    return oof, tst
 
-print("[STEP 3/4] Training 5-Fold RealMLP_TD_Classifier (F3 features) on GPU:0...", flush=True)
-oof_rmlp = np.zeros(len(train), dtype=np.float64)
-test_rmlp = np.zeros(len(test), dtype=np.float64)
+with ThreadPoolExecutor(max_workers=2) as ex:
+    f1 = ex.submit(run_tabm)
+    f2 = ex.submit(run_realmlp)
+    oof_tabm, test_tabm = f1.result()
+    oof_rmlp, test_rmlp = f2.result()
 
-for fold in range(5):
-    ft = time.time()
-    X_tr, y_tr, X_va, y_va, X_te, va_idx = build_fold_data(fold)
-    model = RealMLP_TD_Classifier(
-        device="cuda:0",
-        random_state=142 + fold,
-        n_epochs=25,
-        batch_size=2048,
-        verbosity=0,
-    )
-    model.fit(X_tr, y_tr, X_va, y_va, cat_col_names=all_cat_cols)
-    p_va = model.predict_proba(X_va)[:, 1]
-    oof_rmlp[va_idx] = p_va
-    test_rmlp += model.predict_proba(X_te)[:, 1] / 5.0
-    print(f"  -> [RealMLP_F3] Fold {fold+1}/5 DONE | AUC={roc_auc_score(y_va, p_va):.6f} | {time.time()-ft:.1f}s", flush=True)
-
-rmlp_auc = roc_auc_score(y, oof_rmlp)
-print(f"[STEP 3/4 DONE] RealMLP_F3 5-Fold OOF AUC={rmlp_auc:.6f}", flush=True)
-np.save("realmlp_f3_oof.npy", oof_rmlp)
-np.save("realmlp_f3_test.npy", test_rmlp)
-
-print("[STEP 4/4] Blending & saving outputs...", flush=True)
+print("[STEP 3/3] Blending & saving outputs...", flush=True)
 eps = 1e-6
 b_oof = expit(0.60 * logit(np.clip(oof_tabm, eps, 1 - eps)) + 0.40 * logit(np.clip(oof_rmlp, eps, 1 - eps)))
 b_test = expit(0.60 * logit(np.clip(test_tabm, eps, 1 - eps)) + 0.40 * logit(np.clip(test_rmlp, eps, 1 - eps)))
-print(f"[ALL DONE] TabM+RealMLP F3 Blend OOF AUC={roc_auc_score(y, b_oof):.6f} | Total: {time.time()-t_start:.1f}s", flush=True)
+print(f"[ALL DONE] TabM_F3 + RealMLP_F3 Blend OOF AUC={roc_auc_score(y, b_oof):.6f} | Total: {time.time()-t_start:.1f}s", flush=True)
 pd.DataFrame({"id": test["id"], "attrition": b_test}).to_csv("sub_tabm_rmlp_f3.csv", index=False)
