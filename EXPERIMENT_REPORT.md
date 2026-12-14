@@ -98,7 +98,17 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `xgb_stair_d4` | `src/train_xgb_stair_d4.py` | XGBoost CUDA `depth=4` + `floor(x)` cats + `frac(x)` | `0.836272` | Done |
 | `xgb_stair_kaggle` | Kaggle T4x2 | XGBoost CUDA `depth=3` + `floor(x)` cats + `frac(x)` | `0.836322` | Done |
 | `realmlp_stair` | Kaggle T4x2 | `RealMLP_TD` + `floor(x)` cats + `frac(x)` | `0.835716` | Done (`+0.002619` over raw RealMLP!) |
-| **`tabm_stair`** | Kaggle T4x2 | `TabM_D` + `floor(x)` cats + `frac(x)` | **`0.836162`** | **#1 ensemble weight (`+0.2024`), `+0.002932` over raw TabM!** |
+| **`tabm_stair`** | Kaggle T4x2 | `TabM_D` + `floor(x)` cats + `frac(x)` | `0.836162` | **#1 ensemble weight (`+0.2000`)** |
+| **`xgb_2way_floor_te`** | `src/train_xgb_2way_te.py` | Optuna XGB CUDA + 10 curated 2-way `floor(x)` TEs (`max_bin=1024`) | `0.836430` | Done |
+| **`lgb_linear_2way_te`** | `src/train_lgb_linear_2way_te.py` | LightGBM `linear_tree=True` + 10 curated 2-way `floor(x)` TEs | `0.836411` | Done |
+| `cat_2way_floor_te` | `src/train_cat_2way_te.py` | CatBoost GPU (`depth=3`) + 10 curated 2-way `floor(x)` TEs | `0.836207` | Done |
+| **`lgb_linear_f3`** | `src/train_lgb_linear_f3.py` | LightGBM `linear_tree=True` + **F3** (Exact Int TE/Freq + 2/3-way Floor TEs + Orig TE/Freq) | **`0.836561`** | Done (`+0.000150` over 2way_te!) |
+| **`xgb_f3_gpu`** | `src/train_xgb_f3_gpu.py` | XGBoost CUDA (`max_depth=3`) + **F3** features | **`0.836649`** | **Best non-PL single model** |
+| `lgb_f3_l4` | `src/train_lgb_f3_l4.py` | Standard LightGBM (`num_leaves=15`) + **F3** features | `0.836459` | Done |
+| **`cat_f3_gpu`** | `src/train_cat_f3_gpu.py` | CatBoost GPU (`depth=3`) + **F3** features | **`0.836521`** | **Best CatBoost (`+0.000295`!)** |
+| **`lgb_linear_f3_pl`** | `src/train_lgb_linear_f3_pl.py` | LightGBM `linear_tree=True` + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.836896`** | **#1 ensemble weight (`+0.3769`)** |
+| **`lgb_f3_l4_pl`** | `src/train_lgb_f3_l4_pl.py` | Standard LightGBM (`num_leaves=15`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | `0.836827` | **#3 ensemble weight (`+0.2895`)** |
+| **`xgb_f3_pl_gpu`** | `src/train_xgb_f3_pl_gpu.py` | XGBoost CUDA (`max_depth=3`) + **F3** + Soft Pseudo-Labels (`w=0.50`) | **`0.837004`** | **#1 single model & #1 weight (`+0.4616`)** |
 
 ---
 
@@ -119,7 +129,15 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `ensemble_meta_logit` (v11) | + `staircase_lr` (25 models) | `0.836645` | *Not submitted* | `+0.000025` |
 | `ensemble_meta_logit` (v12) | + `staircase_poly2_lr`, `halnet_stair`, `cat_stair_d3`, `cat_stair_d2` (29 models) | `0.836705` | `0.83791` | `+0.00010` LB over v10 |
 | `ensemble_meta_logit` (v13) | + `xgb_stair_gpu`, `lgb_stair_linear_l4` (31 models) | `0.836746` | `0.83795` | 6th consecutive PB! |
-| **`ensemble_meta_logit` (v14)** | + `lgb_stair_l3`, `xgb_stair_d4`, `xgb_stair_kaggle`, `realmlp_stair`, `tabm_stair` (36 models) | **`0.836761`** | **`0.83795`** | **36-model cross-family stack (matches best LB, stronger 5-fold CV)** |
+| `ensemble_meta_logit` (v14) | + `lgb_stair_l3`, `xgb_stair_d4`, `xgb_stair_kaggle`, `realmlp_stair`, `tabm_stair` (36 models) | `0.836761` | `0.83795` | Stronger 5-fold CV |
+| `ensemble_meta_logit` (v15) | + `xgb_2way_floor_te`, `lgb_linear_2way_te` (38 models) | `0.836810` | `0.83806` | **Broke `0.83800` LB (`+0.00011` LB)** |
+| `ensemble_meta_logit` (v16) | + `cat_2way_floor_te`, `lgb_linear_f3` (40 models) | `0.837021` | *Not submitted* | **Broke `0.83700` OOF (`+0.000211` OOF)** |
+| `ensemble_meta_logit` (v17) | + `xgb_f3_gpu` (41 models) | `0.837060` | *Not submitted* | `+0.000039` OOF |
+| `ensemble_meta_logit` (v18) | + `lgb_f3_l4` (42 models, tuned `C=0.01`) | `0.837066` | *Not submitted* | Tuned meta-regularization `C=0.01` |
+| `ensemble_meta_logit` (v19) | + `lgb_linear_f3_pl` (43 models) | `0.837147` | `0.83833` | **+0.00027 LB jump from Soft-PL + F3!** |
+| **`ensemble_meta_logit` (v20)** | + `lgb_f3_l4_pl` (44 models) | **`0.837210`** | **`0.83837`** | **New LB PB!** |
+| `ensemble_meta_logit` (v21) | + `cat_f3_gpu` (45 models) | `0.837201` | *Not submitted* | `cat_f3_gpu` `+0.1598` weight |
+| **`ensemble_meta_logit` (v22)** | + `xgb_f3_pl_gpu` (46 models) | **`0.837293`** | *Ready* | **+0.000092 OOF (`xgb_f3_pl_gpu` 0.837004)** |
 
 ---
 
