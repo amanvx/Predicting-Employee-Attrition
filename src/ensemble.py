@@ -59,7 +59,7 @@ def main():
     for fold in range(5):
         tr_idx = folds != fold
         va_idx = folds == fold
-        lr = LogisticRegression(C=0.05, max_iter=1000)
+        lr = LogisticRegression(C=0.10, max_iter=1000)
         lr.fit(oof_logits[tr_idx], y[tr_idx])
         meta_oof[va_idx] = lr.predict_proba(oof_logits[va_idx])[:, 1]
         meta_test += lr.predict_proba(test_logits)[:, 1] / 5.0

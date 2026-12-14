@@ -91,7 +91,14 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `staircase_poly2_lr` | `src/train_stair_poly2.py` | 2-way sparse interactions on `OHE(floor(x))` | `0.834157` | Done |
 | `halnet_stair` | Kaggle T4x2 | Hybrid Additive + Gated Interaction Net (staircase) | `0.830561` | Done |
 | `cat_stair_d3` | Kaggle T4x2 | CatBoost GPU (`depth=3`) + `floor(x)` cats + `frac(x)` | `0.836224` | Done |
-| **`cat_stair_d2`** | Kaggle T4x2 | CatBoost GPU (`depth=2`) + `floor(x)` cats + `frac(x)` | **`0.836226`** | **Best CatBoost (#1 ensemble weight `+0.1611`)** |
+| **`cat_stair_d2`** | Kaggle T4x2 | CatBoost GPU (`depth=2`) + `floor(x)` cats + `frac(x)` | **`0.836226`** | **Best CatBoost** |
+| **`xgb_stair_gpu`** | `src/train_xgb_stair_gpu.py` | Optuna XGBoost CUDA + `floor(x)` cats + `frac(x)` | `0.836311` | **#1 ensemble weight (`+0.2153`)** |
+| `lgb_stair_linear_l4` | `src/train_lgb_stair_linear.py` | LightGBM `linear_tree=True` + `floor(x)` cats + `frac(x)` | `0.836274` | Done |
+| `lgb_stair_l3` | `src/train_lgb_stair_l3.py` | LightGBM `leaves=3` + `floor(x)` cats + `frac(x)` | `0.836258` | Done |
+| `xgb_stair_d4` | `src/train_xgb_stair_d4.py` | XGBoost CUDA `depth=4` + `floor(x)` cats + `frac(x)` | `0.836272` | Done |
+| `xgb_stair_kaggle` | Kaggle T4x2 | XGBoost CUDA `depth=3` + `floor(x)` cats + `frac(x)` | `0.836322` | Done |
+| `realmlp_stair` | Kaggle T4x2 | `RealMLP_TD` + `floor(x)` cats + `frac(x)` | `0.835716` | Done (`+0.002619` over raw RealMLP!) |
+| **`tabm_stair`** | Kaggle T4x2 | `TabM_D` + `floor(x)` cats + `frac(x)` | **`0.836162`** | **#1 ensemble weight (`+0.2024`), `+0.002932` over raw TabM!** |
 
 ---
 
@@ -110,7 +117,9 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `ensemble_meta_logit` (v9) | + `xgb_optuna_orig`, `cat_gpu_d2` (22 models) | `0.836611` | *Not submitted* | `+0.000234` over v1 |
 | `ensemble_meta_logit` (v10) | + `realmlp_kaggle`, `tabm_kaggle` (24 models) | `0.836620` | `0.83781` | Rank #765 |
 | `ensemble_meta_logit` (v11) | + `staircase_lr` (25 models) | `0.836645` | *Not submitted* | `+0.000025` |
-| **`ensemble_meta_logit` (v12)** | + `staircase_poly2_lr`, `halnet_stair`, `cat_stair_d3`, `cat_stair_d2` (29 models) | **`0.836705`** | **`0.83791`** | **Broke `0.83670+` OOF & `0.83791` LB (`+0.00010` over v10)!** |
+| `ensemble_meta_logit` (v12) | + `staircase_poly2_lr`, `halnet_stair`, `cat_stair_d3`, `cat_stair_d2` (29 models) | `0.836705` | `0.83791` | `+0.00010` LB over v10 |
+| `ensemble_meta_logit` (v13) | + `xgb_stair_gpu`, `lgb_stair_linear_l4` (31 models) | `0.836746` | `0.83795` | 6th consecutive PB! |
+| **`ensemble_meta_logit` (v14)** | + `lgb_stair_l3`, `xgb_stair_d4`, `xgb_stair_kaggle`, `realmlp_stair`, `tabm_stair` (36 models) | **`0.836761`** | **`0.83795`** | **36-model cross-family stack (matches best LB, stronger 5-fold CV)** |
 
 ---
 
