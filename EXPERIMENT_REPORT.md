@@ -87,7 +87,11 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `cat_gpu_d2` | `src/train_cat_gpu_d2.py` | CatBoost GPU (`depth=2, l2=82.5, rs=2.91, bt=1.20, bc=128`) | `0.836166` | Best CatBoost Model |
 | `realmlp_kaggle` | `kaggle_gpu_realmlp_tabm.ipynb` | Kaggle T4x2 `RealMLP_TD_Classifier` | `0.833097` | Done |
 | `tabm_kaggle` | `kaggle_gpu_realmlp_tabm.ipynb` | Kaggle T4x2 `TabM_D_Classifier` | `0.833230` | Done (`+0.1451` meta weight!) |
-| **`staircase_lr`** | `src/train_stair_lr.py` | Staircase `OHE(floor(x))` + LogisticRegression | **`0.835317`** | **47s! #1 meta weight (`+0.1773`)!** |
+| **`staircase_lr`** | `src/train_stair_lr.py` | Staircase `OHE(floor(x))` + LogisticRegression | `0.835317` | Done |
+| `staircase_poly2_lr` | `src/train_stair_poly2.py` | 2-way sparse interactions on `OHE(floor(x))` | `0.834157` | Done |
+| `halnet_stair` | Kaggle T4x2 | Hybrid Additive + Gated Interaction Net (staircase) | `0.830561` | Done |
+| `cat_stair_d3` | Kaggle T4x2 | CatBoost GPU (`depth=3`) + `floor(x)` cats + `frac(x)` | `0.836224` | Done |
+| **`cat_stair_d2`** | Kaggle T4x2 | CatBoost GPU (`depth=2`) + `floor(x)` cats + `frac(x)` | **`0.836226`** | **Best CatBoost (#1 ensemble weight `+0.1611`)** |
 
 ---
 
@@ -105,7 +109,8 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | `ensemble_meta_logit` (v8) | + `lgb_linear_l5`, `cat_gpu_d3` (20 models) | `0.836601` | `0.83780` | `+0.00009` LB over v5 |
 | `ensemble_meta_logit` (v9) | + `xgb_optuna_orig`, `cat_gpu_d2` (22 models) | `0.836611` | *Not submitted* | `+0.000234` over v1 |
 | `ensemble_meta_logit` (v10) | + `realmlp_kaggle`, `tabm_kaggle` (24 models) | `0.836620` | `0.83781` | Rank #765 |
-| **`ensemble_meta_logit` (v11)** | + `staircase_lr` (25 models) | **`0.836645`** | *Ready* | **`+0.000025` jump from 47s staircase LR!** |
+| `ensemble_meta_logit` (v11) | + `staircase_lr` (25 models) | `0.836645` | *Not submitted* | `+0.000025` |
+| **`ensemble_meta_logit` (v12)** | + `staircase_poly2_lr`, `halnet_stair`, `cat_stair_d3`, `cat_stair_d2` (29 models) | **`0.836705`** | **`0.83791`** | **Broke `0.83670+` OOF & `0.83791` LB (`+0.00010` over v10)!** |
 
 ---
 
