@@ -1,6 +1,12 @@
 # Kaggle Playground Series S6E12 — Predicting Employee Attrition
 
-**December 26 update** · [v44 experiment](V44.md) · [v32 Kaggle notebook](notebooks/04_S6E12_v32.ipynb) · [Competition](https://www.kaggle.com/competitions/playground-series-s6e12)
+**[Explore the interactive study](https://amanvx.github.io/Predicting-Employee-Attrition/)** · **[Read the four-page research paper (PDF)](docs/attrition-study.pdf)**
+
+Follow the models from v1 to v44 across 999,556 synthetic employee records. [Compare burnout and engagement](https://amanvx.github.io/Predicting-Employee-Attrition/#data), [trace the validation gains](https://amanvx.github.io/Predicting-Employee-Attrition/#models), or [change the ranking cutoff](https://amanvx.github.io/Predicting-Employee-Attrition/#review) to see how many departures the model captures.
+
+## Results through v44
+
+[Experiment notes](V44.md) · [v32 Kaggle notebook](notebooks/04_S6E12_v32.ipynb) · [Competition](https://www.kaggle.com/competitions/playground-series-s6e12)
 
 The strongest local result is **0.837968 ROC AUC** on held-out training predictions. The best public score, **0.84514**, came from a separate experiment using a public notebook that incorporated leaderboard feedback. It has no comparable validation estimate and may overfit the public subset.
 
@@ -11,7 +17,7 @@ The strongest local result is **0.837968 ROC AUC** on held-out training predicti
 | [v39](V39.md) | Residual ranking on a public notebook | 0.84514 |
 | [v40](V40.md) · [v41](V41.md) | Masked features and a two-order Transformer | 0.84513 for both public variants |
 | [v42](V42.md) · [v43](V43.md) | Source transfer and pairwise ranking | 0.83892 for both |
-| [v44](V44.md) | Interactions between decimal digits in the original HR records | Unsubmitted |
+| [v44](V44.md) | Interactions between decimal digits in the original HR records | 0.83893 |
 
 For a first run, start with the [v32 reproduction guide](V32.md). Later experiments build on cached model predictions. The repository excludes datasets, prediction archives and submission files. The sections below describe the initial pipeline.
 
