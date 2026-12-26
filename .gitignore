@@ -2,6 +2,13 @@
 data/
 oof/
 submissions/
+codex_s6e12_public_blend/
+
+# Local Kaggle and environment credentials
+.env
+.env.*
+kaggle.json
+.kaggle/
 
 # Training logs & caches
 catboost_info/
