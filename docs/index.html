@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicting employee attrition | Aman Vishwakarma</title>
+<meta name="description" content="Explore 44 versions of a Kaggle employee attrition model, compare validation and public scores, and investigate patterns in 999,556 synthetic employee records.">
+<style>
+:root{--ink:#112f33;--dim:#496164;--sea:#00756c;--rust:#bf4b26;--mint:#dfefea;--line:#c9d6d2;--paper:#fffef9;--serif:Georgia,'Times New Roman',serif;--mono:Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth;background:#dfe8e5;color:var(--ink);font:16px/1.5 'Segoe UI',Arial,sans-serif}
+body,h1,h2,h3,p,figure{margin:0}body{font-variant-numeric:tabular-nums}
+nav{background:var(--ink);color:white;position:sticky;top:0;z-index:5}
+nav>div,.row,header,footer,.legend,.buttons,.stats{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav>div{max-width:994px;padding:12px 20px;margin:auto}nav a{color:#e3f4f0;text-decoration:none;font-size:14px}nav .links{display:flex;gap:22px}
+a{color:var(--sea);text-underline-offset:3px}a:hover{text-decoration:underline}
+button,select,input{font:inherit;cursor:pointer;accent-color:var(--sea)}button,select{font-size:14px;border:1px solid #a3b9b5;background:transparent;color:var(--ink);border-radius:5px;padding:7px 12px}
+nav button{color:white;border-color:#6f9593}button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+button:hover,select:hover{box-shadow:0 0 0 2px #73b7a9}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #cf7330;outline-offset:3px}
+.sheet{background:var(--paper);max-width:960px;margin:25px auto;padding:44px 65px 36px;scroll-margin-top:70px;box-shadow:0 8px 35px #123b3812}
+.kicker,header,footer,.label{font:600 12px/1.4 var(--mono);letter-spacing:1.3px;text-transform:uppercase}
+header{border-bottom:1.6px solid var(--ink);padding-bottom:14px;margin-bottom:34px}
+header span:first-child{display:flex;gap:10px;align-items:center}header span:first-child:before{content:'';width:30px;height:17px;background:repeating-linear-gradient(115deg,var(--sea) 0 4px,transparent 4px 7px);flex:none}
+footer{border-top:1px solid var(--line);padding-top:12px;color:var(--dim);margin-top:35px}
+.kicker,.label{color:var(--sea)}h1,h2{font:400 clamp(37px,6vw,66px)/1.05 var(--serif);letter-spacing:-.045em;margin:12px 0 16px;text-wrap:balance}
+h2{font-size:clamp(31px,4.8vw,47px)}h3{font:normal 24px/1.2 var(--serif);letter-spacing:-.025em;margin:5px 0 10px}
+.lead{font:19px/1.5 var(--serif);color:#344f52;max-width:76ch}.author{margin-top:19px;font-size:14px}.author span{color:var(--dim);margin-left:12px}
+.stats{gap:0;border-block:1px solid var(--line);margin:26px 0;padding:18px 0;align-items:stretch}
+.stats div{flex:1;padding:0 16px;border-left:1px solid var(--line)}.stats div:first-child{border:0;padding-left:0}.stats div:last-child{padding-right:0}
+.stats b{display:block;font:normal 34px/1.15 var(--serif);letter-spacing:-.035em;margin-bottom:5px}.stats span,figcaption,.note,.readout{font-size:14px;line-height:1.46;color:var(--dim)}
+.teal{color:var(--sea)}.red{color:var(--rust)}
+.row{flex-wrap:wrap}.buttons{gap:5px}.legend{justify-content:flex-start;flex-wrap:wrap;gap:6px 20px;margin:10px 0 3px;font-size:14px}
+.swatch{display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--sea);border-radius:50%}.diamond{border-radius:0;transform:rotate(45deg);background:var(--rust)}
+.chart{width:100%;position:relative}.chart svg{display:block;width:100%;overflow:visible}.chart text{font:13px 'Segoe UI',Arial,sans-serif;fill:var(--dim)}.chart .em{font-weight:650;fill:var(--ink)}
+.readout{padding:10px 12px;background:var(--mint);color:var(--ink);margin:8px 0}.readout strong{font-weight:650}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:28px}.two p,.body{font-size:16px;line-height:1.54}
+.fig{margin-top:30px;border-top:1px solid var(--line);padding-top:19px}.figureTitle{font-weight:600;font-size:17px;line-height:1.4}
+.label{display:inline-block;margin-right:10px}.abstract{border-left:3px solid var(--sea);padding-left:17px;margin-top:24px}
+.heat{display:grid;grid-template-columns:1.05fr repeat(5,1fr);gap:4px;align-items:stretch;text-align:center;margin:16px 0 10px}
+.heat>span{display:grid;place-items:center;font-size:14px;color:var(--dim);line-height:1.25;padding:5px 0}
+.heat>button{border:0;border-radius:2px;padding:12px 0;font-size:18px;min-width:0;line-height:1.35}
+.heat small{display:block;font-size:12px;margin-top:2px}.heat button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.heatAxis{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--dim);gap:14px}
+.ramp{width:115px;display:inline-block;background:linear-gradient(90deg,#ebf4ed,#00685f);height:10px;margin:0 7px}
+.mode{display:grid;grid-template-columns:60px 1fr 50px;gap:10px;align-items:center;font-size:14px;margin:11px 0}.mode div{background:#e5ece8;height:12px}.mode i{display:block;height:100%;background:var(--sea)}
+.mode strong{text-align:right}.method{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:22px}.method b{font-family:var(--mono);color:var(--sea);margin-right:8px}.method p{font-size:15px}
+.range{display:flex;align-items:center;gap:15px;font-size:15px;margin-top:12px}.range input{flex:1;min-width:0}.range output{color:var(--sea);font-weight:bold}
+.refs{margin-top:22px;border-top:1px solid var(--line);padding-top:15px;line-height:1.6;font-size:14px;color:var(--dim)}
+.refs a{display:inline-block;margin-right:12px}.refs p{margin:6px 0}
+.screen{display:block}.print{display:none}
+@media screen and (max-width:760px){
+ .sheet{margin:10px 0;padding:25px 5%}nav .links{gap:12px}nav b{display:none}nav>div{padding:10px 4%}.two{gap:18px}
+ .stats b{font-size:26px}.stats div{padding:0 10px}.heat>button{font-size:16px}.stats span{font-size:13px}
+}
+@media screen and (max-width:580px){
+ .two,.method{grid-template-columns:1fr}.two{margin-top:20px}.lead{font-size:17px}
+ .stats{flex-wrap:wrap;gap:15px 0}.stats div{flex:1 1 50%}.stats div:nth-child(3){border:none;padding-left:0}
+ .stats b{font-size:26px}.author span{display:block;margin:4px 0 0}.heat{gap:3px}.heat button{font-size:13px;padding:15px 0}
+ .heat small{display:none}.heat>span{font-size:11px}.heatAxis{font-size:12px;gap:4px}.ramp{width:65px}
+ nav a{font-size:12px}nav .links{gap:8px}nav button{font-size:12px;padding:7px}header,footer{font-size:10px;letter-spacing:.6px}header{margin-bottom:23px}
+ .chart text{font-size:11px}.kicker{font-size:11px}.legend{font-size:12px}.label{font-size:11px}
+}
+@media print{
+ @page{size:A4;margin:0}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ html,body{background:var(--paper);font-size:14px}
+ .sheet{width:210mm;height:296.8mm;max-width:none;box-shadow:none;padding:12mm 15mm 11mm;break-after:page;margin:0;display:flex;flex-direction:column}
+ .sheet:last-child{break-after:auto}.sheet>*{flex-shrink:0}.content{flex:1}
+ nav,.screen,.buttons,select,.range,.interactive{display:none!important}.print{display:block}
+ header{margin-bottom:27px;padding-bottom:12px}footer{margin-top:16px}header,footer,.kicker,.label{font-size:11px}
+ h1{font-size:54px}h2{font-size:39px}h3{font-size:22px}.lead{font-size:17px}.author{margin-top:13px}
+ .two{gap:25px;margin-top:22px}.two p,.body,.method p{font-size:14px}
+ .stats{margin:20px 0;padding:15px 0}.stats b{font-size:30px}.stats span,figcaption,.note,.readout,.refs{font-size:13px}
+ .fig{margin-top:22px;padding-top:16px}.heat button{padding:9px 0;font-size:17px}.heat small{font-size:11px}
+ .method{gap:15px 26px}.chart text{font-size:12px}.figureTitle{font-size:16px}.legend{font-size:13px}
+ #data .heat button{padding:6px 0;outline:none}#data .heat{margin:8px 0}
+ #data .stats{margin:15px 0}#data .two,#data .abstract{margin-top:16px}
+ #data .mode{margin:7px 0}#data .heatAxis{margin-bottom:5px}
+ #review .fig{margin-top:16px;padding-top:12px}#review .two,#review .refs{margin-top:14px}
+ #review .refs{padding-top:10px}#review .refs p{margin:3px 0}
+ #review .refs a{font-size:12px}#review .two p{line-height:1.45}
+ #review h3{margin:3px 0 6px}
+}
+</style>
+</head>
+<body>
+<nav><div><b>Attrition study</b><div class="links"><a href="#results">Results</a><a href="#data">Data</a><a href="#models">Models</a><a href="#review">Evaluation</a></div><button onclick="window.print()">Print</button></div></nav>
+<main>
+<section class="sheet" id="results">
+<header><span>Machine learning study</span><span>Kaggle &nbsp; / &nbsp; S6E12</span></header>
+<div class="content">
+<div class="kicker">01 &nbsp; / &nbsp; Results from v1 to v44</div>
+<h1>Predicting employee attrition</h1>
+<p class="lead">How much did the models improve? Across 44 versions, the public score rose sharply when leaderboard feedback entered the predictions. Validation on held-out employees showed a smaller, steadier gain.</p>
+<div class="author"><strong>Aman Vishwakarma</strong><span>Playground Series &nbsp; / &nbsp; December 2026</span><span class="interactive"><a href="attrition-study.pdf">Read the paper (PDF)</a></span></div>
+<div class="stats">
+<div><b>0.83762</b><span>First public score · v1</span></div>
+<div><b class="red">0.84514</b><span>Best public score · v39</span></div>
+<div><b class="teal">+0.001591</b><span>Validation gain · v1 to v44</span></div>
+</div>
+<figure>
+<div class="row"><div class="figureTitle"><span class="label">Fig. 01</span>Public ROC AUC by version</div><div class="buttons"><button id="all" aria-pressed="true">All scores</button><button id="zoom" aria-pressed="false">Zoom in</button></div></div>
+<div class="legend"><span><i class="swatch"></i>Without leaderboard adjustment</span><span id="adjLegend"><i class="swatch diamond"></i>With leaderboard adjustment</span></div>
+<div id="publicChart" class="chart"></div>
+<div id="publicDetail" class="readout screen" aria-live="polite"></div>
+<figcaption>Each mark represents a scored version and prediction type. Lines connect recorded results within a type. The two adjusted v38 files tied. The fifth-place reference comes from the December 26 snapshot.</figcaption>
+</figure>
+<div class="two">
+<div><h3>Where the jump came from</h3><p>The best public result improved by <strong>0.00752</strong> over v1. The largest step came at v33, when a public notebook that used earlier scores lifted the result from 0.83893 to 0.84507. Its public predictions have no matching validation score.</p></div>
+<div><h3>How close was fifth?</h3><p>In the December 26 snapshot, v39 ranked <strong>60th</strong>, 0.00052 below fifth. V44 led local validation and scored 0.83893 publicly, tying v32. The private leaderboard could rank these models differently.</p></div>
+</div>
+<div class="refs"><strong>Recorded ranks</strong> &nbsp; v1 &nbsp; #779 &nbsp; / &nbsp; v32 &nbsp; #502 &nbsp; / &nbsp; v35 &nbsp; #25 &nbsp; / &nbsp; v39 &nbsp; #60<br>Ranks change as teams submit. V39 scored higher than v35, even as its standing fell.</div>
+</div>
+<footer><span>Employee attrition &nbsp; / &nbsp; Results</span><span>01 &nbsp; / &nbsp; 04</span></footer>
+</section>
+<section class="sheet" id="data">
+<header><span>Employee attrition</span><span>Data &nbsp; / &nbsp; S6E12</span></header>
+<div class="content">
+<div class="kicker">02 &nbsp; / &nbsp; The dataset</div>
+<h2>Who left in the synthetic data?</h2>
+<p class="lead">The competition contains 999,556 synthetic employee records. Only the training rows include an attrition label. Of those, 124,487 employees left and 575,202 stayed.</p>
+<div class="stats">
+<div><b>699,689</b><span>Training rows</span></div>
+<div><b>299,867</b><span>Test rows</span></div>
+<div><b>27</b><span>Predictors</span></div>
+<div><b class="teal">17.79%</b><span>Training attrition</span></div>
+</div>
+<figure>
+<div class="row"><div class="figureTitle"><span class="label">Fig. 02</span>Attrition by burnout and <span id="axisName">engagement</span></div>
+<select id="context" aria-label="Compare burnout with"><option>Engagement</option><option>Manager support</option><option>Work-life balance</option></select></div>
+<div class="heat" id="matrix"></div>
+<div class="heatAxis"><span id="matrixLabel">Engagement score →</span><span>0%<i class="ramp"></i>70%+</span></div>
+<div class="readout screen" id="cellDetail" aria-live="polite"></div>
+<figcaption>Cells show the attrition rate for each pair of scores.<span class="screen">Select a cell for its counts.</span><span class="print">Small figures give group sizes.</span></figcaption>
+</figure>
+<div class="two">
+<div><h3>Hold burnout steady</h3><p id="explain"></p></div>
+<div><h3>Work setting</h3><div id="modes"></div><div class="note">Attrition by work mode, on a 0–30% scale.</div></div>
+</div>
+<p class="body abstract">The 27 predictors cover work history, pay, job characteristics and survey responses. We excluded row IDs and found no missing values. These synthetic associations cannot establish what causes employees to leave.</p>
+</div>
+<footer><span>Employee attrition &nbsp; / &nbsp; Data</span><span>02 &nbsp; / &nbsp; 04</span></footer>
+</section>
+<section class="sheet" id="models">
+<header><span>Employee attrition</span><span>Methods &nbsp; / &nbsp; S6E12</span></header>
+<div class="content">
+<div class="kicker">03 &nbsp; / &nbsp; Model development</div>
+<h2>Why the decimal point mattered</h2>
+<p class="lead">A one-tenth change in a survey score sometimes crossed an important boundary. The models could learn this pattern by treating the whole number and the last digit as separate features.</p>
+<figure class="fig">
+<div class="row"><div class="figureTitle"><span class="label">Fig. 03</span>Attrition by <span id="profileName">burnout</span> score</div>
+<select id="field" aria-label="Survey field"><option>Burnout</option><option>Engagement</option><option>Manager support</option><option>Work-life balance</option></select></div>
+<div id="profile" class="chart"></div>
+<figcaption id="stepSummary"></figcaption>
+</figure>
+<figure class="fig">
+<div class="row"><div class="figureTitle"><span class="label">Fig. 04</span>Held-out ROC AUC by version</div><div class="buttons"><button id="fullCV" aria-pressed="true">Full history</button><button id="lateCV" aria-pressed="false">From v32</button></div></div>
+<div id="validation" class="chart"></div>
+<div class="readout screen" aria-live="polite" id="cvDetail"></div>
+<figcaption>Selected local models, including separate validation variants where available. The line skips versions without a comparable score. Public-score adjustments are excluded.</figcaption>
+</figure>
+<div class="method">
+<div><p><b>v1–15</b> The first ensemble combined six models. Shallow trees and whole-number survey features helped raise validation AUC to 0.836810.</p></div>
+<div><p><b>v16–31</b> The models added category averages, predictions as soft labels and neural networks. By v31, the ensemble used 55 models.</p></div>
+<div><p><b>v32–41</b> Splitting values into tokens, combining external predictions and training a Transformer brought the validation score to 0.837951.</p></div>
+<div><p><b>v42–44</b> We used errors on the original 5,000 HR records, trained a pairwise ranker and tested digit combinations. V44 reached 0.837968.</p></div>
+</div>
+</div>
+<footer><span>Employee attrition &nbsp; / &nbsp; Methods</span><span>03 &nbsp; / &nbsp; 04</span></footer>
+</section>
+<section class="sheet" id="review">
+<header><span>Employee attrition</span><span>Evaluation &nbsp; / &nbsp; S6E12</span></header>
+<div class="content">
+<div class="kicker">04 &nbsp; / &nbsp; Interpretation and limits</div>
+<h2>What does an AUC of 0.838 mean?</h2>
+<p class="lead">In pairs with one leaver and one stayer, v44 ranked the leaver higher about 84% of the time. Ties count as half. AUC measures how well a model ranks the two groups.</p>
+<figure class="fig">
+<div class="row"><div class="figureTitle"><span class="label">Fig. 05</span>Share of departures captured</div><select id="model" aria-label="Model version"><option>v44</option><option>v43</option><option>v32</option></select></div>
+<label class="range">Highest-ranked rows <input id="cut" type="range" min="1" max="100" value="10"><output id="pct" for="cut">10%</output></label>
+<div class="chart" id="capture"></div>
+<figcaption id="lift"></figcaption>
+</figure>
+<figure class="fig">
+<div class="figureTitle"><span class="label">Fig. 06</span>V44 improvement in held-out AUC</div>
+<div class="chart" id="uncertainty"></div>
+<figcaption>Dots show pooled differences. Bars show approximate paired 95% intervals for the saved predictions. The interval against v43 includes zero, even though v44 improved on each of the five folds.</figcaption>
+</figure>
+<div class="two">
+<div><h3>How we checked</h3><p>We pooled held-out predictions across five folds with similar attrition rates. Some ensembles included ten-fold predictions. We paired the scores for each row to estimate uncertainty in the AUC difference.</p></div>
+<div><h3>What remains uncertain</h3><p>We reused folds for selection. The intervals omit uncertainty from retraining and choosing models. V44 improved on v32, but its edge over v43 is uncertain. V39 may have overfit the public rows.</p></div>
+</div>
+<div class="refs"><div class="kicker">Sources &amp; reproducibility</div>
+<p>Scores come from the experiment log, submission records and saved predictions through v44. Public ranks are historical. Private scores were unavailable.</p>
+<a href="https://www.kaggle.com/competitions/playground-series-s6e12/data">Competition data</a>
+<a href="https://www.kaggle.com/datasets/uditjain13/employee-attrition-and-hr-analytics-2026">Original HR dataset</a>
+<a href="https://github.com/amanvx/Predicting-Employee-Attrition">Code and experiment log</a>
+<a href="https://github.com/amanvx/Predicting-Employee-Attrition/blob/main/V39.md">V39 sources</a></div>
+</div>
+<footer><span>Aman Vishwakarma &nbsp; / &nbsp; Evaluation</span><span>04 &nbsp; / &nbsp; 04</span></footer>
+</section>
+</main>
+<script>
+const D={"cv": [[1, 0.836377], [2, 0.836398], [3, 0.836497], [4, 0.836522], [5, 0.836544], [6, 0.83656], [7, 0.83659], [8, 0.836601], [9, 0.836611], [10, 0.83662], [11, 0.836645], [12, 0.836705], [13, 0.836746], [14, 0.836761], [15, 0.83681], [16, 0.837021], [17, 0.83706], [18, 0.837066], [19, 0.837147], [20, 0.83721], [21, 0.837201], [22, 0.837293], [23, 0.837316], [24, 0.837344], [25, 0.837383], [26, 0.837185], [27, 0.837404], [28, 0.837376], [29, 0.837388], [30, 0.837395], [31, 0.837417], [32, 0.8377338056309865], [33, 0.8378361569117582], [34, 0.8379175588955556], [36, 0.8379158902311602], [37, 0.8379437741529734], [38, 0.8379465241359176], [39, 0.8379478262765061], [41, 0.8379507446271781], [42, 0.8379544168619477], [43, 0.837959455268994], [44, 0.8379680409338028]], "public": [[1, 0.83762], [5, 0.83771], [8, 0.8378], [10, 0.83781], [12, 0.83791], [13, 0.83795], [14, 0.83795], [15, 0.83806], [19, 0.83833], [20, 0.83837], [22, 0.83841], [24, 0.83841], [25, 0.83839], [26, 0.83833], [27, 0.83837], [28, 0.83842], [29, 0.83845], [30, 0.83847], [31, 0.83849], [32, 0.83893], [34, 0.8389], [37, 0.83891], [38, 0.8389], [42, 0.83892], [43, 0.83892], [44, 0.83893]], "adjusted": [[33, 0.84507], [35, 0.84509], [37, 0.84508], [38, 0.84508], [39, 0.84514], [40, 0.84513], [41, 0.84513]], "matrices": {"Engagement": [[1350, 220], [11958, 1038], [34503, 1671], [65906, 1746], [63024, 557], [5976, 1689], [34222, 5965], [58664, 5733], [62499, 3556], [27939, 599], [19620, 8070], [52845, 14604], [64628, 11214], [39474, 4155], [11167, 482], [23300, 12901], [34274, 14010], [29128, 8039], [10107, 1822], [1775, 143], [21362, 14508], [15883, 8232], [8018, 2974], [1848, 521], [219, 38]], "Manager support": [[8589, 759], [19822, 1015], [34291, 1274], [48319, 1293], [65720, 891], [18614, 3687], [32378, 4285], [44203, 4211], [48618, 3551], [45487, 1808], [30731, 11055], [39908, 9830], [45809, 8925], [41247, 6148], [30039, 2567], [24225, 12846], [23670, 9682], [23363, 7996], [17341, 4675], [9985, 1716], [16229, 11116], [11817, 6680], [9544, 4789], [6631, 2743], [3109, 945]], "Work-life balance": [[1343, 49], [15177, 609], [68889, 2348], [66721, 1800], [24611, 426], [5798, 649], [40738, 4491], [91283, 8467], [44807, 3551], [6674, 384], [17667, 4071], [64462, 14468], [80795, 15839], [22871, 3919], [1939, 228], [22029, 8311], [42456, 16379], [29448, 10723], [4467, 1460], [184, 42], [24200, 13614], [17153, 9560], [5529, 2876], [440, 220], [8, 3]]}, "profiles": {"Burnout": {"points": [[1.0, 1.143, 23437], [1.1, 0.938, 1173], [1.2, 1.117, 1433], [1.3, 1.819, 1704], [1.4, 1.081, 1942], [1.5, 1.682, 2437], [1.6, 1.956, 5983], [1.7, 1.891, 4283], [1.8, 1.844, 6563], [1.9, 1.758, 6713], [2.0, 2.431, 8186], [2.1, 2.935, 6610], [2.2, 3.426, 6625], [2.3, 3.34, 11828], [2.4, 3.636, 12706], [2.5, 4.055, 12305], [2.6, 3.555, 16738], [2.7, 4.289, 12799], [2.8, 3.952, 15056], [2.9, 3.798, 18220], [3.0, 7.408, 14983], [3.1, 8.263, 19908], [3.2, 8.363, 13033], [3.3, 8.38, 19415], [3.4, 8.863, 20952], [3.5, 9.783, 18625], [3.6, 9.54, 20660], [3.7, 10.711, 19756], [3.8, 10.441, 22278], [3.9, 10.046, 19690], [4.0, 17.75, 28326], [4.1, 18.929, 21216], [4.2, 19.071, 20466], [4.3, 19.438, 20249], [4.4, 20.391, 20489], [4.5, 21.078, 19224], [4.6, 22.05, 16739], [4.7, 23.826, 15949], [4.8, 23.538, 13323], [4.9, 23.696, 11753], [5.0, 33.285, 15926], [5.1, 35.28, 9555], [5.2, 35.187, 11672], [5.3, 34.723, 12545], [5.4, 37.607, 12410], [5.5, 39.245, 9563], [5.6, 40.009, 6916], [5.7, 43.127, 9108], [5.8, 42.248, 6540], [5.9, 43.734, 4349], [6.0, 47.332, 6560], [6.1, 51.779, 5031], [6.2, 49.937, 4784], [6.3, 52.048, 5322], [6.4, 52.348, 3960], [6.5, 53.762, 2924], [6.6, 55.408, 2478], [6.7, 57.421, 2675], [6.8, 58.109, 1819], [6.9, 57.004, 1342], [7.0, 64.23, 1272], [7.1, 64.179, 1206], [7.2, 66.364, 880], [7.3, 66.698, 1075], [7.4, 65.03, 835], [7.5, 65.75, 800], [7.6, 68.529, 680], [7.7, 71.946, 663], [7.8, 67.322, 407], [7.9, 68.435, 377], [8.0, 69.053, 475], [8.1, 68.035, 341], [8.3, 71.429, 217]], "edge": 4.72, "inside": 1.0}, "Engagement": {"points": [[2.6, 74.525, 263], [2.7, 78.507, 335], [2.8, 75.219, 343], [2.9, 73.465, 505], [3.0, 75.415, 301], [3.1, 69.822, 1352], [3.2, 71.024, 1094], [3.3, 69.057, 1325], [3.4, 70.74, 892], [3.5, 66.876, 797], [3.6, 64.454, 1657], [3.7, 60.795, 1334], [3.8, 60.228, 1843], [3.9, 59.416, 1848], [4.0, 57.912, 2711], [4.1, 55.328, 4486], [4.2, 55.147, 4673], [4.3, 54.349, 4208], [4.4, 51.648, 4279], [4.5, 51.118, 4963], [4.6, 47.584, 6334], [4.7, 45.329, 6294], [4.8, 40.835, 9078], [4.9, 43.309, 9797], [5.0, 36.71, 10899], [5.1, 34.172, 10737], [5.2, 34.655, 12379], [5.3, 32.882, 14184], [5.4, 31.798, 15614], [5.5, 29.772, 16314], [5.6, 28.215, 13553], [5.7, 26.259, 16436], [5.8, 23.638, 19092], [5.9, 23.781, 19974], [6.0, 18.186, 23832], [6.1, 17.33, 19487], [6.2, 17.109, 19031], [6.3, 16.103, 20680], [6.4, 15.56, 19377], [6.5, 14.514, 20877], [6.6, 14.53, 17997], [6.7, 13.186, 16775], [6.8, 11.717, 17855], [6.9, 12.454, 19030], [7.0, 8.131, 21239], [7.1, 7.608, 18008], [7.2, 6.842, 18809], [7.3, 6.813, 20976], [7.4, 6.543, 17804], [7.5, 5.911, 18864], [7.6, 6.151, 18030], [7.7, 6.176, 17391], [7.8, 5.146, 14459], [7.9, 5.472, 14254], [8.0, 2.113, 13680], [8.1, 1.969, 11782], [8.2, 2.095, 11169], [8.3, 2.052, 8871], [8.4, 1.705, 8506], [8.5, 2.031, 7385], [8.6, 1.671, 6821], [8.7, 1.831, 6937], [8.8, 1.44, 4029], [8.9, 1.895, 4380], [9.0, 1.204, 2409], [9.1, 0.723, 2906], [9.2, 1.243, 2976], [9.3, 1.091, 3024], [9.4, 1.124, 1690], [9.5, 1.147, 1744], [9.6, 0.659, 1365], [9.7, 1.151, 1043], [9.8, 0.645, 775], [9.9, 1.453, 826], [10.0, 0.443, 1806]], "edge": 3.13, "inside": 1.23}, "Manager support": {"points": [[1.0, 57.159, 908], [2.0, 56.28, 414], [2.1, 59.273, 275], [2.2, 52.985, 402], [2.3, 56.098, 533], [2.4, 53.981, 515], [2.5, 52.227, 741], [2.6, 52.653, 980], [2.7, 52.462, 995], [2.8, 51.04, 1154], [2.9, 48.931, 1169], [3.0, 53.065, 1240], [3.1, 49.73, 1667], [3.2, 49.14, 1628], [3.3, 47.741, 1638], [3.4, 49.083, 2017], [3.5, 45.835, 2005], [3.6, 44.265, 3348], [3.7, 44.297, 2946], [3.8, 42.231, 4241], [3.9, 43.666, 3726], [4.0, 40.168, 4521], [4.1, 40.005, 4042], [4.2, 40.451, 4482], [4.3, 38.734, 4549], [4.4, 37.791, 6393], [4.5, 37.592, 6778], [4.6, 34.078, 7703], [4.7, 34.269, 7485], [4.8, 33.041, 10375], [4.9, 34.203, 8932], [5.0, 29.066, 9296], [5.1, 26.825, 8287], [5.2, 27.96, 9560], [5.3, 26.013, 10810], [5.4, 25.734, 16212], [5.5, 24.128, 14137], [5.6, 23.709, 12514], [5.7, 23.024, 14624], [5.8, 21.54, 17665], [5.9, 23.188, 14490], [6.0, 20.155, 15465], [6.1, 19.053, 13840], [6.2, 19.338, 13378], [6.3, 18.273, 14579], [6.4, 18.242, 17197], [6.5, 16.935, 16959], [6.6, 16.071, 15027], [6.7, 15.717, 15397], [6.8, 14.826, 18973], [6.9, 15.45, 16395], [7.0, 13.416, 15452], [7.1, 12.741, 15548], [7.2, 12.59, 13543], [7.3, 11.793, 16417], [7.4, 11.603, 16617], [7.5, 11.385, 18481], [7.6, 10.533, 18437], [7.7, 10.308, 16648], [7.8, 9.526, 16281], [7.9, 10.005, 14732], [8.0, 6.441, 16116], [8.1, 6.622, 11265], [8.2, 6.61, 8881], [8.3, 6.1, 8590], [8.4, 5.689, 9844], [8.5, 6.093, 9847], [8.6, 5.771, 9755], [8.7, 5.686, 9357], [8.8, 5.133, 6156], [8.9, 5.502, 6379], [9.0, 4.379, 5914], [9.1, 4.348, 5152], [9.2, 4.538, 4473], [9.3, 4.063, 5095], [9.4, 3.756, 3594], [9.5, 4.065, 3936], [9.6, 3.775, 3974], [9.7, 4.446, 3014], [9.8, 3.43, 2711], [9.9, 3.702, 2161], [10.0, 2.565, 18126]], "edge": 2.96, "inside": 1.02}, "Work-life balance": {"points": [[2.7, 64.898, 245], [2.8, 58.788, 330], [2.9, 64.815, 270], [3.0, 55.732, 628], [3.1, 59.974, 782], [3.2, 59.129, 827], [3.3, 55.056, 1068], [3.4, 53.886, 579], [3.5, 54.102, 963], [3.6, 49.209, 1264], [3.7, 49.31, 1738], [3.8, 45.086, 1679], [3.9, 47.937, 1769], [4.0, 39.583, 2832], [4.1, 39.535, 2451], [4.2, 39.318, 3754], [4.3, 38.05, 4021], [4.4, 37.181, 3725], [4.5, 35.356, 7136], [4.6, 33.91, 6653], [4.7, 32.521, 7755], [4.8, 30.343, 9040], [4.9, 31.331, 10903], [5.0, 28.97, 15140], [5.1, 28.47, 10994], [5.2, 28.821, 14007], [5.3, 27.789, 17280], [5.4, 26.959, 18658], [5.5, 25.082, 17937], [5.6, 24.204, 17613], [5.7, 22.503, 23157], [5.8, 22.332, 22233], [5.9, 22.572, 22967], [6.0, 16.315, 23298], [6.1, 15.677, 25228], [6.2, 15.974, 23695], [6.3, 15.843, 28877], [6.4, 15.268, 31667], [6.5, 14.187, 30682], [6.6, 14.263, 29616], [6.7, 13.415, 29624], [6.8, 12.184, 26741], [6.9, 13.173, 26516], [7.0, 8.379, 19525], [7.1, 8.349, 17319], [7.2, 8.506, 14908], [7.3, 8.495, 16493], [7.4, 7.877, 14904], [7.5, 7.347, 16184], [7.6, 7.409, 13713], [7.7, 6.82, 10836], [7.8, 6.812, 8279], [7.9, 7.236, 7145], [8.0, 3.215, 7465], [8.1, 3.097, 5747], [8.2, 3.679, 5110], [8.3, 3.335, 3268], [8.4, 3.42, 2807], [8.5, 2.902, 2033], [8.6, 3.361, 1696], [8.7, 2.298, 1262], [8.8, 3.916, 664], [8.9, 4.357, 459], [9.0, 2.736, 804], [9.1, 3.303, 666], [9.2, 3.291, 547], [9.3, 2.542, 354]], "edge": 5.21, "inside": 1.14}}, "modes": [["Hybrid", 360070, 61608], ["Onsite", 196551, 46769], ["Remote", 143068, 16110]], "curves": {"32": [[0, 0], [6997, 5861], [13994, 11089], [20991, 15949], [27988, 20561], [34984, 24904], [41981, 29016], [48978, 32942], [55975, 36732], [62972, 40364], [69969, 43831], [76966, 47072], [83963, 50234], [90960, 53186], [97956, 56082], [104953, 58849], [111950, 61486], [118947, 63990], [125944, 66486], [132941, 68836], [139938, 71055], [146935, 73261], [153932, 75412], [160928, 77464], [167925, 79363], [174922, 81189], [181919, 82946], [188916, 84689], [195913, 86375], [202910, 88024], [209907, 89541], [216904, 91059], [223900, 92475], [230897, 93818], [237894, 95094], [244891, 96367], [251888, 97601], [258885, 98735], [265882, 99867], [272879, 100976], [279876, 102025], [286872, 103014], [293869, 103978], [300866, 104960], [307863, 105911], [314860, 106794], [321857, 107644], [328854, 108444], [335851, 109224], [342848, 109912], [349844, 110701], [356841, 111444], [363838, 112136], [370835, 112735], [377832, 113335], [384829, 113931], [391826, 114543], [398823, 115115], [405820, 115617], [412817, 116124], [419813, 116633], [426810, 117117], [433807, 117588], [440804, 118028], [447801, 118429], [454798, 118825], [461795, 119184], [468792, 119502], [475789, 119833], [482785, 120126], [489782, 120408], [496779, 120705], [503776, 120964], [510773, 121233], [517770, 121467], [524767, 121717], [531764, 121937], [538761, 122152], [545757, 122351], [552754, 122544], [559751, 122716], [566748, 122898], [573745, 123060], [580742, 123210], [587739, 123343], [594736, 123483], [601733, 123613], [608729, 123707], [615726, 123827], [622723, 123932], [629720, 124021], [636717, 124100], [643714, 124178], [650711, 124249], [657708, 124296], [664705, 124345], [671701, 124386], [678698, 124424], [685695, 124451], [692692, 124478], [699689, 124487]], "43": [[0, 0], [6997, 5868], [13994, 11095], [20991, 15959], [27988, 20609], [34984, 24938], [41981, 29059], [48978, 33008], [55975, 36788], [62972, 40415], [69969, 43818], [76966, 47177], [83963, 50237], [90960, 53241], [97956, 56158], [104953, 58858], [111950, 61484], [118947, 64027], [125944, 66531], [132941, 68896], [139938, 71158], [146935, 73326], [153932, 75489], [160928, 77511], [167925, 79478], [174922, 81307], [181919, 83043], [188916, 84750], [195913, 86410], [202910, 88057], [209907, 89602], [216904, 91079], [223900, 92469], [230897, 93780], [237894, 95158], [244891, 96413], [251888, 97615], [258885, 98790], [265882, 99936], [272879, 100984], [279876, 102015], [286872, 103058], [293869, 104014], [300866, 104976], [307863, 105942], [314860, 106837], [321857, 107672], [328854, 108461], [335851, 109223], [342848, 110013], [349844, 110718], [356841, 111436], [363838, 112131], [370835, 112746], [377832, 113355], [384829, 113943], [391826, 114528], [398823, 115112], [405820, 115622], [412817, 116142], [419813, 116644], [426810, 117152], [433807, 117582], [440804, 118026], [447801, 118425], [454798, 118835], [461795, 119202], [468792, 119524], [475789, 119842], [482785, 120138], [489782, 120446], [496779, 120707], [503776, 120976], [510773, 121227], [517770, 121480], [524767, 121709], [531764, 121945], [538761, 122158], [545757, 122355], [552754, 122557], [559751, 122724], [566748, 122895], [573745, 123063], [580742, 123207], [587739, 123352], [594736, 123492], [601733, 123615], [608729, 123727], [615726, 123833], [622723, 123934], [629720, 124022], [636717, 124101], [643714, 124183], [650711, 124252], [657708, 124297], [664705, 124346], [671701, 124382], [678698, 124430], [685695, 124459], [692692, 124475], [699689, 124487]], "44": [[0, 0], [6997, 5863], [13994, 11093], [20991, 15952], [27988, 20620], [34984, 24938], [41981, 29061], [48978, 32988], [55975, 36788], [62972, 40393], [69969, 43834], [76966, 47150], [83963, 50252], [90960, 53280], [97956, 56161], [104953, 58860], [111950, 61494], [118947, 64021], [125944, 66537], [132941, 68891], [139938, 71151], [146935, 73324], [153932, 75482], [160928, 77498], [167925, 79468], [174922, 81291], [181919, 83038], [188916, 84751], [195913, 86410], [202910, 88038], [209907, 89586], [216904, 91090], [223900, 92459], [230897, 93780], [237894, 95152], [244891, 96421], [251888, 97611], [258885, 98803], [265882, 99939], [272879, 101010], [279876, 102022], [286872, 103027], [293869, 104060], [300866, 105004], [307863, 105943], [314860, 106813], [321857, 107688], [328854, 108458], [335851, 109235], [342848, 110009], [349844, 110728], [356841, 111441], [363838, 112134], [370835, 112737], [377832, 113361], [384829, 113947], [391826, 114545], [398823, 115095], [405820, 115622], [412817, 116146], [419813, 116639], [426810, 117139], [433807, 117585], [440804, 118015], [447801, 118433], [454798, 118823], [461795, 119187], [468792, 119525], [475789, 119832], [482785, 120146], [489782, 120446], [496779, 120712], [503776, 120985], [510773, 121240], [517770, 121488], [524767, 121722], [531764, 121949], [538761, 122154], [545757, 122356], [552754, 122540], [559751, 122724], [566748, 122906], [573745, 123067], [580742, 123206], [587739, 123354], [594736, 123490], [601733, 123615], [608729, 123731], [615726, 123830], [622723, 123934], [629720, 124023], [636717, 124101], [643714, 124178], [650711, 124251], [657708, 124296], [664705, 124346], [671701, 124385], [678698, 124430], [685695, 124456], [692692, 124475], [699689, 124487]]}, "gains": {"32": {"folds": [0.00013734492245887076, 0.00031873811912352945, 0.00022706900063251823, 0.00021941887295173768, 0.0002586585103365735], "auc_delta": 0.0002342353028162728, "conditional_se": 2.7691551183345994e-05, "low": 0.00017995986249691464, "high": 0.00028851074313563095}, "43": {"folds": [6.016041382062021e-06, 1.926138767138763e-05, 8.913976814017843e-06, 4.085165388634238e-06, 5.24169313320666e-06], "auc_delta": 8.585664808885581e-06, "conditional_se": 6.879093995465486e-06, "low": -4.897359422226772e-06, "high": 2.2068689039997937e-05}}};
+const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US'), rate=(n,t)=>(100*n/t).toFixed(1)+'%';
+const ink='#112f33',sea='#00756c',rust='#bf4b26',dim='#718582',grid='#d3ded9';
+let narrow=false,late=false,chosen=10;
+const line=(a,b,c,d,color=grid,weight=1,dash='')=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+color+'" stroke-width="'+weight+'" stroke-dasharray="'+dash+'"/>';
+const text=(x,y,value,anchor='start',color='',strong=false)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="'+(strong?'em':'')+'" style="fill:'+color+'">'+value+'</text>';
+const pt=(x,y,r,c,label='',diamond=false)=>'<g transform="translate('+x+','+y+')">'+(label?'<title>'+label+'</title>':'')+(diamond?'<rect x="'+(-r)+'" y="'+(-r)+'" width="'+2*r+'" height="'+2*r+'" transform="rotate(45)" fill="'+c+'"/>':'<circle r="'+r+'" fill="'+c+'"/>')+'</g>';
+function plot(id,h,desc,body){
+ const el=$(id), w=el.clientWidth;
+ if(!w)return;
+ el.innerHTML='<svg role="img" aria-label="'+desc+'" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+body(w,h)+'</svg>';
+}
+function axes(w,h,xs,ys,xt,yt,l,r,top,bt,xf,yf){
+ const x=t=>l+(w-l-r)*(t-xs[0])/(xs[1]-xs[0]),y=t=>top+(h-top-bt)*(ys[1]-t)/(ys[1]-ys[0]);
+ const base=yt.map(v=>line(l,y(v),w-r,y(v))+text(l-8,y(v)+4,yf(v),'end')).join('')+xt.map(v=>text(x(v),h-7,xf(v),'middle')).join('');
+ return {x,y,base};
+}
+const path=(data,x,y,color,sw=2.4)=>'<polyline points="'+data.map(([a,b])=>x(a)+','+y(b)).join(' ')+'" stroke-width="'+sw+'" stroke="'+color+'" stroke-linejoin="round" stroke-linecap="round" fill="none"/>';
+function trend(local){
+ const id=local?'validation':'publicChart',detail=local?'cvDetail':'publicDetail';
+ const zoom=local?late:narrow,first=local&&late?32:1;
+ const a=(local?D.cv:D.public).filter(d=>d[0]>=first),b=local||zoom?[]:D.adjusted;
+ const points=[...a,...b];
+ const ticks=local?(late?[.83775,.8378,.83785,.8379,.83795]:[.8364,.8368,.8372,.8376,.838]):(zoom?[.8376,.8379,.8382,.8385,.8388,.8391]:[.8375,.8395,.8415,.8435,.8455]);
+ const lim=local?(late?[.8377,.83802]:[.8362,.8383]):(zoom?[.8374,.83935]:[.83715,.8464]);
+ function report(item){
+  const [v,s]=item,adjust=b.includes(item);
+  const name=local?'Local validation':adjust?'Leaderboard-adjusted file':'Unadjusted file';
+  const delta=s-a[0][1],places=local?6:5;
+  $(detail).innerHTML='<strong>v'+v+' · '+s.toFixed(places)+'</strong> &nbsp; '+name+' &nbsp; / &nbsp; '+(delta>=0?'+':'')+delta.toFixed(places)+' vs v'+first;
+ }
+ report(b.length?b.find(k=>k[0]===39):a.at(-1));
+ plot(id,local?203:265,local?'Validation AUC rose from '+a[0][1].toFixed(6)+' to 0.837968.':b.length?'Public scores peaked at 0.84514 with leaderboard feedback and 0.83893 without.':'Unadjusted scores rose from 0.83762 to 0.83893.',(w,h)=>{
+  const sm=w<520,xt=first===32?[32,35,38,41,44]:sm?[1,12,22,32,44]:[1,5,10,15,20,25,30,35,40,44];
+  const {x,y,base}=axes(w,h,[first,44],lim,xt,ticks,late&&local?67:57,16,13,29,v=>'v'+v,v=>v.toFixed(late&&local?5:4));
+  let s=base;
+  if(b.length){
+   s+=line(x(1),y(.84566),x(44),y(.84566),dim,1.3,'4 4')+text(x(1),y(.84566)-8,sm?'5th · 0.84566':'Fifth place · 0.84566','start',ink,true);
+   s+=path(b,x,y,rust,2)+b.map(([v,z])=>pt(x(v),y(z),v===39?4.8:3.1,rust,'v'+v+' · '+z.toFixed(5),true)).join('');
+   s+=line(x(39),y(.84514)+10,x(39),y(.84514)+26,rust)+text(x(44),y(.84514)+44,'v39 · 0.84514','end',rust,true);
+   if(!sm)s+=text(x(33)-10,y(.8415)-13,'First adjusted entry at v33','end',rust,true)+line(x(33)-6,y(.8415)-18,x(33),y(.84507)+7,rust,1);
+  }
+  s+=path(a,x,y,sea)+a.map(([v,z])=>pt(x(v),y(z),v===44||v===first?4.4:sm?2.1:2.9,sea,'v'+v+' · '+z.toFixed(local?6:5))).join('');
+  s+=text(x(first),y(a[0][1])-(b.length?24:25),'v'+first+' · '+a[0][1].toFixed(local?6:5),'start',sea,true);
+  s+=text(x(44),y(a.at(-1)[1])-(b.length?15:12),'v44 · '+a.at(-1)[1].toFixed(local?6:5),'end',sea,true);
+  $(id).onpointermove=e=>{
+   const rect=$(id).getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top;
+   const dist=([i,j])=>(x(i)-px)**2+(y(j)-py)**2;
+   report(points.reduce((p,q)=>dist(q)<dist(p)?q:p));
+  };
+  return s;
+ });
+}
+function toggle(local,zoom){
+ if(local)late=zoom;else{narrow=zoom;$('adjLegend').hidden=zoom}
+ $(local?'fullCV':'all').setAttribute('aria-pressed',String(!zoom));
+ $(local?'lateCV':'zoom').setAttribute('aria-pressed',String(zoom));trend(local)
+}
+$('all').onclick=()=>toggle(false,false);$('zoom').onclick=()=>toggle(false,true);
+$('fullCV').onclick=()=>toggle(true,false);$('lateCV').onclick=()=>toggle(true,true);
+const rows=['1–2.9','3–3.9','4–4.9','5–5.9','6–10'],cols=['1–4.9','5–5.9','6–6.9','7–7.9','8–10'];
+function matrix(){
+ const name=$('context').value,items=D.matrices[name];
+ $('axisName').textContent=name.toLowerCase();$('matrixLabel').textContent=name+' score →';
+ const box=$('matrix');box.innerHTML='<span>Burnout ↓</span>'+cols.map(c=>'<span>'+c+'</span>').join('');
+ function describe(i){
+  const [n,m]=items[i];return 'Burnout '+rows[Math.floor(i/5)]+' · '+name.toLowerCase()+' '+cols[i%5]+' · '+fmt(m)+' of '+fmt(n)+' left ('+rate(m,n)+')';
+ }
+ function pick(i){
+  chosen=i;
+  box.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  $('cellDetail').textContent=describe(i);
+ }
+ items.forEach(([n,m],i)=>{
+  if(i%5===0)box.insertAdjacentHTML('beforeend','<span>'+rows[i/5]+'</span>');
+  const b=document.createElement('button'),z=Math.min(1,m/n/.7);
+  const rgb=[235,244,237].map((v,i)=>Math.round(v+z*([0,104,95][i]-v)));
+  b.style.background='rgb('+rgb.join(',')+')';
+  b.style.color=z>.66?'#fff':'#082626';
+  b.innerHTML=rate(m,n)+'<small>n = '+fmt(n)+'</small>';b.setAttribute('aria-label',describe(i));
+  b.onclick=()=>pick(i);box.append(b);
+ });
+ pick(chosen);
+ const [a,b]=items[10],[c,d]=items[14];
+ $('explain').innerHTML='Among rows with burnout scores of 4.0–4.9, <strong>'+rate(b,a)+'</strong> left when '+name.toLowerCase()+' was below 5. At scores of 8 or higher the rate was <strong>'+rate(d,c)+'</strong>. Other characteristics also differ across these groups.';
+}
+$('context').onchange=matrix;
+$('modes').innerHTML=D.modes.slice().sort((a,b)=>b[2]/b[1]-a[2]/a[1]).map(([name,n,m])=>'<div class="mode"><span>'+name+'</span><div><i style="width:'+100*m/n/.3+'%"></i></div><strong>'+rate(m,n)+'</strong></div>').join('');
+function profile(){
+ const label=$('field').value,{points,edge,inside}=D.profiles[label];
+ $('profileName').textContent=label.toLowerCase();
+ $('stepSummary').innerHTML='The average absolute change in attrition was <strong>'+edge.toFixed(2)+' percentage points</strong> when a tenth crossed into a whole number, versus '+inside.toFixed(2)+' points at other tenths. Each score needed at least 200 training rows.';
+ plot('profile',190,'Training attrition by tenths of a point in '+label,(w,h)=>{
+  const lo=Math.floor(points[0][0]),hi=Math.ceil(points.at(-1)[0]);
+  const ints=Array.from({length:hi-lo+1},(_,i)=>i+lo);
+  const {x,y,base}=axes(w,h,[lo,hi],[0,85],ints,[0,20,40,60,80],43,14,10,26,v=>v,v=>v+'%');
+  let s=base+ints.map(v=>line(x(v),y(0),x(v),y(82),grid,1,'3 4')).join('');
+  points.forEach(([v,t,n],i)=>{
+   if(i&&v-points[i-1][0]<.11)s+=line(x(points[i-1][0]),y(points[i-1][1]),x(v),y(t),v%1===0?rust:sea,v%1===0?2.8:1.7);
+   s+=pt(x(v),y(t),v%1===0?3.5:1.8,v%1===0?rust:sea,v.toFixed(1)+' · '+t.toFixed(1)+'% · '+fmt(n)+' rows')
+  });
+  const left=label==='Burnout';
+  s+=text(left?x(lo)+4:x(hi)-3,y(73),'●  Whole number',left?'start':'end',rust,true);
+  return s;
+ });
+}
+$('field').onchange=profile;
+function capture(){
+ const k=+$('cut').value,model=$('model').value,c=D.curves[model.slice(1)],[n,m]=c[k],total=c[100][1];
+ const val=m/total*100;
+ $('pct').textContent=k+'%';
+ $('lift').innerHTML='The top '+k+'% of '+model+' scores captured <strong>'+fmt(m)+' of '+fmt(total)+' departures ('+rate(m,total)+')</strong>. Of the '+fmt(n)+' rows in that group, '+rate(m,n)+' were leavers, compared with 17.79% overall.';
+ plot('capture',206,'Cumulative fraction of departures captured at each percentage of rows ranked by '+model,(w,h)=>{
+  const {x,y,base}=axes(w,h,[0,100],[0,100],[0,20,40,60,80,100],[0,25,50,75,100],46,23,14,27,v=>v+'%',v=>v+'%');
+  const pts=c.map((r,i)=>[i,100*r[1]/total]);
+  let s=base+'<polygon fill="#00756c" opacity=".08" points="'+pts.map(([a,b])=>x(a)+','+y(b)).join(' ')+'"/>';
+  s+=line(x(0),y(0),x(100),y(100),dim,1.4,'5 4')+path(pts,x,y,sea,2.7);
+  s+=text(x(68),y(47),'Random','start',dim,true);
+  s+=line(x(k),y(0),x(k),y(val),rust,1.4,'3 3')+pt(x(k),y(val),5,rust);
+  s+=text(x(2),y(90),model+' · '+val.toFixed(1)+'%','start',rust,true);
+  return s
+ });
+}
+$('cut').oninput=capture;$('model').onchange=capture;
+function intervals(){
+ plot('uncertainty',121,'AUC gains for v44 compared to v32 and v43, in millionths, with conditional paired 95 percent intervals.',(w,h)=>{
+  const small=w<520,L=small?53:68,R=small?54:88,x=v=>L+(w-L-R)*(v+30)/350;
+  let s=line(x(0),8,x(0),79,dim,1.3,'3 3');
+  for(const a of [0,100,200,300])s+=text(x(a),96,a,'middle');
+  s+=text((w+L-R)/2,116,'AUC change in millionths','middle');
+  for(const [i,k] of [32,43].entries()){
+   const d=D.gains[k],m=d.auc_delta*1e6,a=x(d.low*1e6),b=x(d.high*1e6),t=23+i*40;
+   s+=text(1,t+4,'vs v'+k,'start',ink,true)+line(a,t,b,t,sea,2.3)+line(a,t-6,a,t+6,sea,2)+line(b,t-6,b,t+6,sea,2)+pt(x(m),t,5,sea);
+   s+=text(w-2,t+4,'+'+m.toFixed(1),'end',sea,true)
+  }
+  return s
+ });
+}
+function draw(){trend(false);trend(true);profile();capture();intervals()}
+matrix();draw();
+let last=$('publicChart').clientWidth;
+new ResizeObserver(()=>{const w=$('publicChart').clientWidth;if(w!==last){last=w;draw()}}).observe($('publicChart'));
+window.addEventListener('beforeprint',draw);window.addEventListener('afterprint',draw);
+</script>
+</body>
+</html>
