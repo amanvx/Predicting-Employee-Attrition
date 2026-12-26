@@ -113,6 +113,13 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | **`lgb_linear_f3_l8_pl`** | `src/train_lgb_linear_f3_l8_pl.py` | LightGBM `linear_tree=True` (`num_leaves=8`) + **F3** + Soft PL (`w=0.50`) | `0.836990` | Done (`+0.1882` weight) |
 | **`lgb_linear_f3_l3_pl`** | `src/train_lgb_linear_f3_l3_pl.py` | LightGBM `linear_tree=True` (`num_leaves=3`) + **F3** + Soft PL (`w=0.50`) | `0.837029` | **#2 single model** |
 | **`cat_f3_pl_gpu`** | `src/train_cat_f3_pl_gpu.py` | CatBoost GPU (`CrossEntropy`, `depth=3`) + **F3** + Soft PL (`w=0.50`) | **`0.836805`** | **Best CatBoost (`+0.2742` weight in v28)** |
+| **`lgb_linear_f3_orig_pl`** | `src/train_lgb_linear_f3_orig_pl.py` | LightGBM `linear_tree=True` + **F3** + Orig HR (`w=2.0`) + Soft PL (`w=0.50`) | **`0.836858`** | Done (`+0.1795` weight in v29) |
+| **`tabm_f3`** | `src/kaggle_tabm_realmlp_f3.py` | Kaggle T4x2 `TabM_D_Classifier` + **F3** features | **`0.836556`** | **#1 NN (`+0.000394` over `tabm_stair`, `+0.1187` weight)** |
+| **`realmlp_f3`** | `src/kaggle_tabm_realmlp_f3.py` | Kaggle T4x2 `RealMLP_TD_Classifier` + **F3** features | **`0.836182`** | **Done (`+0.000466` over `realmlp_stair`, `+0.0836` weight)** |
+| **`plr_resnet_f3_pl`** | `src/kaggle_plr_resnet_f3_pl.py` | PyTorch `PLRResNet` + **F3** + `v28_catpl` Soft-PL (`w=0.50`) | `0.835618` | **Done (`+0.1184` weight in v30!)** |
+| **`hierglm_parzen`** | `src/train_hierboost_parzen.py` | Orig-5k Parzen-RBF (`h=0.35,0.70,1.40`) + Nested HAL L1/L2/L3 GLM | `0.834300` | **Done (Parzen-RBF `h=0.70` alone = `0.823004`)** |
+| **`hierboost_xgb3`** | `src/train_hierboost_parzen.py` | XGBoost CUDA `depth=3` + `hierglm` base_margin + Parzen-RBF + HAL | **`0.836917`** | **Best non-PL single model (`+0.000268` over `xgb_f3_gpu`!)** |
+| **`hierboost_cat4`** | `src/train_hierboost_parzen.py` | CatBoost GPU `depth=4` + `hierglm_margin` + Parzen-RBF + HAL | **`0.836559`** | **Best non-PL CatBoost (`+0.0633` weight in v31)** |
 
 ---
 
@@ -147,7 +154,10 @@ To maximize genuine model diversity and capture both smooth additive trends and 
 | **`ensemble_meta_logit` (v25)** | + `lgb_linear_f3_l5_pl` (49 models, `0.837092` best single!) | **`0.837383`** | `0.83839` | `+0.000039` OOF |
 | `v26_balanced` | Convex blend (45% clean + 25% XGB PL + 20% LGBM PL + 10% TabM) | `0.837185` | `0.83833` | Confirmed LogReg(C=0.01) beats manual convex |
 | **`ensemble_meta_logit` (v27)** | + `lgb_linear_f3_l3_pl` (50 models) | **`0.837404`** | `0.83837` | Collinear LGBM PLs over-weighted |
-| **`v28_catpl`** | Family-balanced 48 models + `cat_f3_pl_gpu` (`0.836805`) | `0.837376` | *Ready* | **Balanced XGB + LGBM + CatBoost + TabM** |
+| **`v28_catpl`** | Family-balanced 48 models + `cat_f3_pl_gpu` (`0.836805`) | `0.837376` | **`0.83842`** | **New LB PB! Balanced XGB + LGBM + CatBoost + TabM** |
+| **`v29_nn_f3`** | Family-balanced 51 models (`v28` + `lgb_linear_f3_orig_pl` + `tabm_f3` + `realmlp_f3`) | `0.837388` | **`0.83845`** | **New LB PB (`+0.00003` over v28)! `tabm_f3` (`+0.1187`) is #1 non-PL weight** |
+| **`v30_plr_pl`** | Family-balanced 52 models (`v29` + `plr_resnet_f3_pl`) | **`0.837395`** | **`0.83847`** | **New LB PB (`+0.00002` over v29)! `plr_resnet_f3_pl` got `+0.1184` meta-weight** |
+| **`v31_hierboost`** | Family-balanced 55 models (`v30` + `hierglm_parzen` + `hierboost_xgb3` + `hierboost_cat4`) | **`0.837417`** | **`0.83849`** | **New LB PB (`+0.00002` over v30)! `hierboost_xgb3` got `+0.1500` meta-weight** |
 
 ---
 
