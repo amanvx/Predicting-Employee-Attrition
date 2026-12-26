@@ -46,7 +46,19 @@ def main():
     weighted = sum(lookup(col,tailerr,10,30) for col in digits.T)
     suffix = sum(lookup(col,e,10,30) for col in digits.T)
     interaction = suffix*(tail-tail[:m].mean())
-    features = np.column_stack([adjacent,distant,pooled,weighted,interaction])[m:]
+    # Test longer decimal sequences separately so they can be rejected.
+    triple = np.zeros(len(d))
+    for i in range(digits.shape[1]-2):
+        code = 100*digits[:,i]+10*digits[:,i+1]+digits[:,i+2]
+        triple += lookup(code,noise,1000,30)
+    # A local pair and the same pair read backwards share support when
+    # the source of the signal is repetition independent of ordering.
+    symmetric = np.zeros(len(d))
+    for a,b in zip(digits.T,digits.T[1:]):
+        code = 10*np.minimum(a,b)+np.maximum(a,b)
+        symmetric += lookup(code,noise,100,80)
+    features = np.column_stack([adjacent,distant,pooled,weighted,interaction,
+                                triple,symmetric])[m:]
     assert len(features)==len(frame) and np.isfinite(features).all()
     np.savez(OUT/'pairs.npz',features=features.astype('f'),y=y,f=f)
 

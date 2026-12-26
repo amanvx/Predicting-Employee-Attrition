@@ -34,7 +34,8 @@ def fit():
     extra = ((extra-extra[:n].mean(0))/extra[:n].std(0)).clip(-5,5)
     design = np.column_stack([design,extra])
     groups.update(pairwise=2*m+np.arange(3),survey_transfer=2*m+np.arange(3,5),
-                  combined=2*m+np.arange(5))
+                  combined=2*m+np.arange(5),ordered=2*m+np.array([0,1,2,5]),
+                  unordered=2*m+np.array([1,2,6]))
     # One ridge Newton update with fixed base log-odds. Reuse per-fold
     # sufficient statistics. No fitted offset or global slope adjustment.
     grams,grads = [],[]
@@ -47,7 +48,8 @@ def fit():
     g,h = np.array(grads),np.array(grams)
     outputs = {'v43':z}
     for label,cols in groups.items():
-        for penalty in [50000,300000]:
+        penalties = [5000,50000,300000] if label in ('pairwise','ordered','unordered') else [50000,300000]
+        for penalty in penalties:
             delta = np.zeros(len(z))
             for k in range(6):
                 keep = np.arange(5)!=k
